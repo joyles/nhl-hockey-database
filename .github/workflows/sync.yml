@@ -1,0 +1,66 @@
+name: Sync NHL data
+
+on:
+  schedule:
+    # Roster/trade check - every 30 minutes
+    - cron: "*/30 * * * *"
+    # Full player detail + season stats refresh - nightly at 09:00 UTC
+    - cron: "0 9 * * *"
+    # Fantasy stats (hits/blocks/goalie) - 30 min after player-details, same night
+    - cron: "30 9 * * *"
+    # Line/PP/PK scrape - every 3 hours
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Run a single job instead of the schedule-matched one"
+        type: choice
+        options: [rosters, player-details, fantasy-stats, lines, draft]
+
+jobs:
+  run-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+      - run: npm ci
+      - name: Determine which job(s) to run
+        id: pick
+        run: |
+          if [ -n "${{ inputs.job }}" ]; then
+            echo "jobs=${{ inputs.job }}" >> "$GITHUB_OUTPUT"
+          else
+            case "${{ github.event.schedule }}" in
+              "*/30 * * * *") echo "jobs=rosters" >> "$GITHUB_OUTPUT" ;;
+              "0 9 * * *") echo "jobs=player-details" >> "$GITHUB_OUTPUT" ;;
+              "30 9 * * *") echo "jobs=fantasy-stats" >> "$GITHUB_OUTPUT" ;;
+              "0 */3 * * *") echo "jobs=lines" >> "$GITHUB_OUTPUT" ;;
+            esac
+          fi
+      - name: sync-rosters
+        if: steps.pick.outputs.jobs == 'rosters'
+        run: npx tsx scripts/sync-rosters.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+      - name: sync-player-details
+        if: steps.pick.outputs.jobs == 'player-details'
+        run: npx tsx scripts/sync-player-details.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+      - name: sync-fantasy-stats
+        if: steps.pick.outputs.jobs == 'fantasy-stats'
+        run: npx tsx scripts/sync-fantasy-stats.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+      - name: sync-lines
+        if: steps.pick.outputs.jobs == 'lines'
+        run: npx tsx scripts/sync-lines.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}

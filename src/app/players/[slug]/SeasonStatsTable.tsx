@@ -1,0 +1,158 @@
+"use client";
+
+import { useState } from "react";
+import { secondsToToi, formatSeason, formatGameType } from "@/lib/format";
+
+type SeasonStat = {
+  id: number;
+  season: number;
+  gameTypeId: number;
+  teamName: string;
+  team: { abbrev: string } | null;
+  gamesPlayed: number | null;
+  goals: number | null;
+  assists: number | null;
+  points: number | null;
+  plusMinus: number | null;
+  pim: number | null;
+  avgToiSeconds: number | null;
+  ppPoints: number | null;
+  shPoints: number | null;
+  shots: number | null;
+  hits: number | null;
+  blockedShots: number | null;
+  gamesStarted: number | null;
+  wins: number | null;
+  losses: number | null;
+  otLosses: number | null;
+  goalsAgainst: number | null;
+  goalsAgainstAvg: number | null;
+  savePct: number | null;
+  saves: number | null;
+  shutouts: number | null;
+};
+
+const VIEWS = ["Standard", "Yahoo", "ESPN"] as const;
+type View = (typeof VIEWS)[number];
+
+const dash = (v: number | null | undefined) => (v == null ? "-" : v);
+const pct = (v: number | null | undefined) => (v == null ? "-" : v.toFixed(3));
+const avg = (v: number | null | undefined) => (v == null ? "-" : v.toFixed(2));
+
+interface Column {
+  header: string;
+  render: (s: SeasonStat) => React.ReactNode;
+}
+
+// Yahoo's default head-to-head categories: skaters G/A/+-/PPP/SOG/HIT, goalies W/GAA/SV%/SO.
+// ESPN's default points-league categories: skaters G/A/PPP/SHP/SOG/HIT/BLK, goalies W/OTL/SO/SV/GA.
+const SKATER_COLUMNS: Record<View, Column[]> = {
+  Standard: [
+    { header: "GP", render: (s) => dash(s.gamesPlayed) },
+    { header: "G", render: (s) => dash(s.goals) },
+    { header: "A", render: (s) => dash(s.assists) },
+    { header: "P", render: (s) => dash(s.points) },
+    { header: "+/-", render: (s) => dash(s.plusMinus) },
+    { header: "PIM", render: (s) => dash(s.pim) },
+    { header: "TOI/G", render: (s) => secondsToToi(s.avgToiSeconds) },
+  ],
+  Yahoo: [
+    { header: "G", render: (s) => dash(s.goals) },
+    { header: "A", render: (s) => dash(s.assists) },
+    { header: "+/-", render: (s) => dash(s.plusMinus) },
+    { header: "PPP", render: (s) => dash(s.ppPoints) },
+    { header: "SOG", render: (s) => dash(s.shots) },
+    { header: "HIT", render: (s) => dash(s.hits) },
+  ],
+  ESPN: [
+    { header: "G", render: (s) => dash(s.goals) },
+    { header: "A", render: (s) => dash(s.assists) },
+    { header: "PPP", render: (s) => dash(s.ppPoints) },
+    { header: "SHP", render: (s) => dash(s.shPoints) },
+    { header: "SOG", render: (s) => dash(s.shots) },
+    { header: "HIT", render: (s) => dash(s.hits) },
+    { header: "BLK", render: (s) => dash(s.blockedShots) },
+  ],
+};
+
+const GOALIE_COLUMNS: Record<View, Column[]> = {
+  Standard: [
+    { header: "GP", render: (s) => dash(s.gamesPlayed) },
+    { header: "W", render: (s) => dash(s.wins) },
+    { header: "L", render: (s) => dash(s.losses) },
+    { header: "OTL", render: (s) => dash(s.otLosses) },
+    { header: "GAA", render: (s) => avg(s.goalsAgainstAvg) },
+    { header: "SV%", render: (s) => pct(s.savePct) },
+    { header: "SO", render: (s) => dash(s.shutouts) },
+  ],
+  Yahoo: [
+    { header: "W", render: (s) => dash(s.wins) },
+    { header: "GAA", render: (s) => avg(s.goalsAgainstAvg) },
+    { header: "SV%", render: (s) => pct(s.savePct) },
+    { header: "SO", render: (s) => dash(s.shutouts) },
+  ],
+  ESPN: [
+    { header: "W", render: (s) => dash(s.wins) },
+    { header: "OTL", render: (s) => dash(s.otLosses) },
+    { header: "SO", render: (s) => dash(s.shutouts) },
+    { header: "SV", render: (s) => dash(s.saves) },
+    { header: "GA", render: (s) => dash(s.goalsAgainst) },
+  ],
+};
+
+export function SeasonStatsTable({
+  seasonStats,
+  isGoalie,
+}: {
+  seasonStats: SeasonStat[];
+  isGoalie: boolean;
+}) {
+  const [view, setView] = useState<View>("Standard");
+  const columns = (isGoalie ? GOALIE_COLUMNS : SKATER_COLUMNS)[view];
+
+  return (
+    <section>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Season by season</h2>
+        <div className="flex gap-1 text-xs">
+          {VIEWS.map((v) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              className={`rounded px-2 py-1 font-medium ${
+                v === view ? "bg-blue-600 text-white" : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+              }`}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+      </div>
+      <table className="w-full text-left text-sm">
+        <thead className="text-neutral-400">
+          <tr>
+            <th className="py-2">Season</th>
+            <th>Type</th>
+            <th>Team</th>
+            {columns.map((c) => (
+              <th key={c.header}>{c.header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-neutral-800">
+          {seasonStats.map((s) => (
+            <tr key={s.id}>
+              <td className="py-2">{formatSeason(s.season)}</td>
+              <td>{formatGameType(s.gameTypeId)}</td>
+              <td>{s.team?.abbrev ?? s.teamName}</td>
+              {columns.map((c) => (
+                <td key={c.header}>{c.render(s)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {seasonStats.length === 0 && <p className="text-neutral-400">No season stats yet.</p>}
+    </section>
+  );
+}

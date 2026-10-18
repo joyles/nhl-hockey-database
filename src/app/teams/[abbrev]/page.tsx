@@ -1,0 +1,127 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { calculateAge } from "@/lib/format";
+
+export const revalidate = 300;
+
+const LINE_ORDER = [
+  "F1-LW",
+  "F1-C",
+  "F1-RW",
+  "F2-LW",
+  "F2-C",
+  "F2-RW",
+  "F3-LW",
+  "F3-C",
+  "F3-RW",
+  "F4-LW",
+  "F4-C",
+  "F4-RW",
+  "D1-L",
+  "D1-R",
+  "D2-L",
+  "D2-R",
+  "D3-L",
+  "D3-R",
+  "PP1",
+  "PP2",
+  "PK1",
+  "PK2",
+];
+
+export default async function TeamPage({
+  params,
+}: {
+  params: Promise<{ abbrev: string }>;
+}) {
+  const { abbrev } = await params;
+
+  const team = await prisma.team.findUnique({ where: { abbrev: abbrev.toUpperCase() } });
+  if (!team) notFound();
+
+  const roster = await prisma.player.findMany({
+    where: { currentTeamId: team.id, isActive: true },
+    orderBy: [{ position: "asc" }, { lastName: "asc" }],
+  });
+
+  const latestLines = await prisma.lineAssignment.findFirst({
+    where: { teamId: team.id },
+    orderBy: { scrapedAt: "desc" },
+    select: { scrapedAt: true },
+  });
+
+  const lineAssignments = latestLines
+    ? await prisma.lineAssignment.findMany({
+        where: { teamId: team.id, scrapedAt: latestLines.scrapedAt },
+        include: { player: true },
+      })
+    : [];
+
+  const byUnit = new Map<string, (typeof lineAssignments)[number][]>();
+  for (const la of lineAssignments) {
+    byUnit.set(la.unitType, [...(byUnit.get(la.unitType) ?? []), la]);
+  }
+  const assignedPlayerIds = new Set(lineAssignments.map((la) => la.playerId));
+  const unassigned = roster.filter((p) => !assignedPlayerIds.has(p.id));
+
+  return (
+    <div className="flex flex-col gap-8">
+      <h1 className="text-2xl font-semibold">{team.name}</h1>
+
+      {lineAssignments.length > 0 ? (
+        <section>
+          <h2 className="mb-2 text-lg font-semibold">Lines (as of {latestLines!.scrapedAt.toLocaleString()})</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            {LINE_ORDER.filter((unit) => byUnit.has(unit)).map((unit) => (
+              <div key={unit} className="rounded border border-neutral-800 p-3">
+                <div className="mb-1 text-xs font-semibold text-neutral-500">{unit}</div>
+                {byUnit.get(unit)!.map((la) => (
+                  <Link
+                    key={la.id}
+                    href={`/players/${la.player.slug}`}
+                    className="block text-sm hover:underline"
+                  >
+                    {la.player.firstName} {la.player.lastName}
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <p className="text-neutral-400">No line data scraped yet.</p>
+      )}
+
+      <section>
+        <h2 className="mb-2 text-lg font-semibold">
+          {lineAssignments.length > 0 ? "Rest of roster" : "Roster"}
+        </h2>
+        <table className="w-full text-left text-sm">
+          <thead className="text-neutral-400">
+            <tr>
+              <th className="py-2">Name</th>
+              <th>Pos</th>
+              <th>Age</th>
+              <th>#</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-neutral-800">
+            {(lineAssignments.length > 0 ? unassigned : roster).map((p) => (
+              <tr key={p.id}>
+                <td className="py-2">
+                  <Link href={`/players/${p.slug}`} className="hover:underline">
+                    {p.firstName} {p.lastName}
+                  </Link>
+                </td>
+                <td>{p.position ?? "-"}</td>
+                <td>{calculateAge(p.birthDate) ?? "-"}</td>
+                <td>{p.sweaterNumber ?? "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}

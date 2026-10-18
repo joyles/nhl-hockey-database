@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { calculateAge } from "@/lib/format";
+
+export const revalidate = 300;
+
+export default async function PlayersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; team?: string; position?: string }>;
+}) {
+  const { q, team, position } = await searchParams;
+
+  const teams = await prisma.team.findMany({ orderBy: { abbrev: "asc" } });
+
+  const players = await prisma.player.findMany({
+    where: {
+      isActive: true,
+      ...(q
+        ? {
+            OR: [
+              { firstName: { contains: q, mode: "insensitive" } },
+              { lastName: { contains: q, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+      ...(team ? { currentTeam: { abbrev: team } } : {}),
+      ...(position ? { position } : {}),
+    },
+    include: { currentTeam: true },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
+    take: 200,
+  });
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">Players</h1>
+
+      <form className="flex flex-wrap gap-3 text-sm">
+        <input
+          type="text"
+          name="q"
+          defaultValue={q}
+          placeholder="Search by name..."
+          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5"
+        />
+        <select
+          name="team"
+          defaultValue={team ?? ""}
+          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5"
+        >
+          <option value="">All teams</option>
+          {teams.map((t) => (
+            <option key={t.abbrev} value={t.abbrev}>
+              {t.abbrev}
+            </option>
+          ))}
+        </select>
+        <select
+          name="position"
+          defaultValue={position ?? ""}
+          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5"
+        >
+          <option value="">All positions</option>
+          {["C", "L", "R", "D", "G"].map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        <button className="rounded bg-blue-600 px-3 py-1.5 font-medium hover:bg-blue-500">
+          Filter
+        </button>
+      </form>
+
+      <table className="w-full text-left text-sm">
+        <thead className="text-neutral-400">
+          <tr>
+            <th className="py-2">Name</th>
+            <th>Team</th>
+            <th>Pos</th>
+            <th>Age</th>
+            <th>#</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-neutral-800">
+          {players.map((p) => (
+            <tr key={p.id}>
+              <td className="py-2">
+                <Link href={`/players/${p.slug}`} className="hover:underline">
+                  {p.firstName} {p.lastName}
+                </Link>
+              </td>
+              <td>{p.currentTeam?.abbrev ?? "-"}</td>
+              <td>{p.position ?? "-"}</td>
+              <td>{calculateAge(p.birthDate) ?? "-"}</td>
+              <td>{p.sweaterNumber ?? "-"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {players.length === 0 && (
+        <p className="text-neutral-400">No players match those filters yet.</p>
+      )}
+    </div>
+  );
+}

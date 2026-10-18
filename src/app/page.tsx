@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+
+export const revalidate = 60;
+
+export default async function Home() {
+  const transactions = await prisma.transaction.findMany({
+    orderBy: { detectedAt: "desc" },
+    take: 15,
+    include: { player: true, fromTeam: true, toTeam: true },
+  });
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">What changed</h1>
+      {transactions.length === 0 ? (
+        <p className="text-neutral-400">
+          No transactions logged yet - they show up here once the roster sync job runs.
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-neutral-800">
+          {transactions.map((t) => (
+            <li key={t.id} className="flex items-center justify-between gap-4 py-3">
+              <div>
+                <Link href={`/players/${t.player.slug}`} className="font-medium hover:underline">
+                  {t.player.firstName} {t.player.lastName}
+                </Link>
+                <span className="ml-2 text-neutral-400">
+                  {t.fromTeam?.abbrev ?? "FA"} &rarr; {t.toTeam?.abbrev ?? "?"}
+                </span>
+                {t.description && <p className="text-sm text-neutral-500">{t.description}</p>}
+              </div>
+              <time className="shrink-0 text-xs text-neutral-500" dateTime={t.detectedAt.toISOString()}>
+                {t.detectedAt.toLocaleString()}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href="/trades" className="text-sm text-blue-400 hover:underline">
+        View full trade log &rarr;
+      </Link>
+    </div>
+  );
+}

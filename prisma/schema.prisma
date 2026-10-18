@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Team {
+  id         Int      @id @default(autoincrement())
+  nhlTeamId  Int?     @unique // backfilled from a player landing response (roster/standings endpoints don't expose it)
+  abbrev     String   @unique
+  name       String
+  conference String?
+  division   String?
+  logoUrl    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  players            Player[]          @relation("CurrentTeam")
+  draftedPlayers     Player[]          @relation("DraftTeam")
+  seasonStats        PlayerSeasonStat[]
+  transactionsFrom   Transaction[]     @relation("FromTeam")
+  transactionsTo     Transaction[]     @relation("ToTeam")
+  lineAssignments    LineAssignment[]
+}
+
+model Player {
+  id            Int       @id @default(autoincrement())
+  nhlPlayerId   Int       @unique
+  firstName     String
+  lastName      String
+  slug          String    @unique
+  position      String?
+  shoots        String?
+  birthDate     DateTime?
+  birthCity     String?
+  birthCountry  String?
+  heightIn      Int?
+  weightLb      Int?
+  sweaterNumber Int?
+  headshotUrl   String?
+  isActive      Boolean   @default(true)
+
+  currentTeamId Int?
+  currentTeam   Team?     @relation("CurrentTeam", fields: [currentTeamId], references: [id])
+
+  draftYear     Int?
+  draftRound    Int?
+  draftOverall  Int?
+  draftTeamId   Int?
+  draftTeam     Team?     @relation("DraftTeam", fields: [draftTeamId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  seasonStats     PlayerSeasonStat[]
+  transactions    Transaction[]
+  lineAssignments LineAssignment[]
+
+  @@index([lastName, firstName])
+}
+
+// One row per player/season/game-type/team so a mid-season trade doesn't
+// overwrite the stats accumulated with the previous team.
+model PlayerSeasonStat {
+  id             Int    @id @default(autoincrement())
+  playerId       Int
+  player         Player @relation(fields: [playerId], references: [id])
+  season         Int // e.g. 20242025
+  gameTypeId     Int // 2 = regular season, 3 = playoffs
+  teamId         Int? // null when teamName doesn't match a current franchise (e.g. a relocated/defunct team)
+  team           Team?  @relation(fields: [teamId], references: [id])
+  teamName       String // raw name from the API, always present even when teamId can't be resolved
+
+  gamesPlayed    Int?
+  goals          Int?
+  assists        Int?
+  points         Int?
+  plusMinus      Int?
+  pim            Int?
+  avgToiSeconds  Int?
+  ppGoals        Int?
+  ppPoints       Int?
+  shGoals        Int?
+  shPoints       Int?
+  shots          Int?
+  shootingPct    Float?
+  faceoffPct     Float?
+  gameWinningGoals Int? // from player landing's seasonTotals
+
+  // Fantasy-relevant skater stats, from the NHL Stats API's skater/realtime
+  // report (not available on the player landing endpoint) - see sync-fantasy-stats.ts
+  hits         Int?
+  blockedShots Int?
+
+  // Goalie stats, from the NHL Stats API's goalie/summary report - same
+  // reasoning: player landing's goalie subSeason doesn't include `saves`.
+  gamesStarted    Int?
+  wins            Int?
+  losses          Int?
+  otLosses        Int?
+  goalsAgainst    Int?
+  goalsAgainstAvg Float?
+  savePct         Float?
+  saves           Int?
+  shutouts        Int?
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([playerId, season, gameTypeId, teamName])
+  @@index([season])
+}
+
+// Auto-detected whenever roster-diffing sees a player's team change.
+// `type`/`description`/`source*` start generic/empty and can be filled in
+// later with manually-attached context (e.g. a reporter's scoop).
+model Transaction {
+  id         Int      @id @default(autoincrement())
+  playerId   Int
+  player     Player   @relation(fields: [playerId], references: [id])
+  fromTeamId Int?
+  fromTeam   Team?    @relation("FromTeam", fields: [fromTeamId], references: [id])
+  toTeamId   Int?
+  toTeam     Team?    @relation("ToTeam", fields: [toTeamId], references: [id])
+
+  type        String  @default("team_change")
+  description String?
+  sourceName  String?
+  sourceUrl   String?
+
+  detectedAt DateTime @default(now())
+
+  @@index([detectedAt])
+  @@index([playerId])
+}
+
+// Historical snapshots of line/PP/PK assignments scraped from Daily Faceoff.
+// The UI reads the latest scrapedAt per team for "current" lines.
+model LineAssignment {
+  id        Int      @id @default(autoincrement())
+  teamId    Int
+  team      Team     @relation(fields: [teamId], references: [id])
+  playerId  Int
+  player    Player   @relation(fields: [playerId], references: [id])
+  unitType  String // e.g. "F1-LW", "F1-C", "F1-RW", "D1-L", "D1-R", "PP1", "PP2", "PK1", "PK2"
+  scrapedAt DateTime @default(now())
+
+  @@index([teamId, scrapedAt])
+}
+
+// Observability for the scheduled ingestion jobs.
+model SyncLog {
+  id          Int       @id @default(autoincrement())
+  job         String
+  status      String // "running" | "success" | "failed"
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+  detail      String?
+
+  @@index([job, startedAt])
+}

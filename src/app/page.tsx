@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 
-export const revalidate = 60;
+// Force dynamic (request-time) rendering rather than build-time static
+// generation: this is a live feed, and Vercel's "Sensitive" env vars (where
+// DATABASE_URL lives) aren't available during the build step anyway.
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const transactions = await prisma.transaction.findMany({

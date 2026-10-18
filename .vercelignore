@@ -1,0 +1,6 @@
+# vercel deploy uploads the local directory regardless of .gitignore, so
+# local secrets need to be excluded explicitly here too.
+.env
+.env.local
+.env*.local
+.neon

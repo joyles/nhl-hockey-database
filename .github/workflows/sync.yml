@@ -16,6 +16,10 @@ on:
         description: "Run a single job instead of the schedule-matched one"
         type: choice
         options: [rosters, player-details, fantasy-stats, lines, draft]
+      draftYear:
+        description: "Draft year to backfill (only used when job=draft)"
+        type: string
+        required: false
 
 jobs:
   run-sync:
@@ -27,6 +31,11 @@ jobs:
           node-version: 20
           cache: "npm"
       - run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
       - name: Determine which job(s) to run
         id: pick
         run: |
@@ -61,6 +70,12 @@ jobs:
       - name: sync-lines
         if: steps.pick.outputs.jobs == 'lines'
         run: npx tsx scripts/sync-lines.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+      - name: sync-draft
+        if: steps.pick.outputs.jobs == 'draft'
+        run: npx tsx scripts/sync-draft.ts ${{ github.event.inputs.draftYear || '' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}

@@ -24,6 +24,12 @@ on:
 jobs:
   run-sync:
     runs-on: ubuntu-latest
+    # Job-level so DATABASE_URL_UNPOOLED is already set when `npm ci` runs -
+    # its postinstall hook runs `prisma generate`, which needs it immediately,
+    # not just in the later sync steps.
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,11 +37,6 @@ jobs:
           node-version: 24
           cache: "npm"
       - run: npm ci
-      - name: Generate Prisma client
-        run: npx prisma generate
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
       - name: Determine which job(s) to run
         id: pick
         run: |
@@ -52,30 +53,15 @@ jobs:
       - name: sync-rosters
         if: steps.pick.outputs.jobs == 'rosters'
         run: npx tsx scripts/sync-rosters.ts
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
       - name: sync-player-details
         if: steps.pick.outputs.jobs == 'player-details'
         run: npx tsx scripts/sync-player-details.ts
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
       - name: sync-fantasy-stats
         if: steps.pick.outputs.jobs == 'fantasy-stats'
         run: npx tsx scripts/sync-fantasy-stats.ts
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
       - name: sync-lines
         if: steps.pick.outputs.jobs == 'lines'
         run: npx tsx scripts/sync-lines.ts
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
       - name: sync-draft
         if: steps.pick.outputs.jobs == 'draft'
         run: npx tsx scripts/sync-draft.ts ${{ github.event.inputs.draftYear || '' }}
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}

@@ -1,26 +1,16 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* The app is always dark-themed (bg-neutral-950/text-neutral-100 set
+   directly on body in layout.tsx), regardless of system preference. This
+   tells the browser to render native form controls - especially <select>
+   dropdown popups, which aren't fully styleable with CSS - using its dark
+   UA theme instead of defaulting to light, which produced unreadable
+   black-on-black/white-on-white option lists. */
+:root {
+  color-scheme: dark;
 }

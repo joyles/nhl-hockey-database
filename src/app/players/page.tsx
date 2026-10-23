@@ -42,12 +42,12 @@ export default async function PlayersPage({
           name="q"
           defaultValue={q}
           placeholder="Search by name..."
-          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5"
+          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-neutral-100"
         />
         <select
           name="team"
           defaultValue={team ?? ""}
-          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5"
+          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-neutral-100"
         >
           <option value="">All teams</option>
           {teams.map((t) => (
@@ -59,7 +59,7 @@ export default async function PlayersPage({
         <select
           name="position"
           defaultValue={position ?? ""}
-          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5"
+          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-neutral-100"
         >
           <option value="">All positions</option>
           {["C", "L", "R", "D", "G"].map((p) => (

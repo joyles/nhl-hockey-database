@@ -33,6 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/players" className="text-neutral-300 hover:text-white">
               Players
             </Link>
+            <Link href="/teams" className="text-neutral-300 hover:text-white">
+              Teams
+            </Link>
             <Link href="/trades" className="text-neutral-300 hover:text-white">
               Trades
             </Link>

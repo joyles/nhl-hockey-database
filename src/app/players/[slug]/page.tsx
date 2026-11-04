@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { calculateAge } from "@/lib/format";
+import { calculateAge, formatLineupPosition } from "@/lib/format";
 import { SeasonStatsTable } from "./SeasonStatsTable";
 
 export const revalidate = 300;
@@ -87,15 +87,20 @@ export default async function PlayerPage({
             </p>
           )}
           {lines.length > 0 && (
-            <div className="mt-2 flex gap-2">
-              {lines.map((l) => (
-                <span
-                  key={l.id}
-                  className="rounded bg-neutral-800 px-2 py-0.5 text-xs font-medium text-neutral-200"
-                >
-                  {l.unitType}
-                </span>
-              ))}
+            <div className="mt-2 flex flex-col gap-1">
+              <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                Lineup
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {lines.map((l) => (
+                  <span
+                    key={l.id}
+                    className="rounded bg-neutral-800 px-2 py-0.5 text-xs font-medium text-neutral-200"
+                  >
+                    {formatLineupPosition(l.unitType)}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
         </div>

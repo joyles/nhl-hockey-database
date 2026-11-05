@@ -8,7 +8,10 @@ export function FantasyOutlook({
   summary,
 }: {
   slug: string;
-  summary: { content: string; generatedAt: Date; model: string } | null;
+  // generatedAt is a pre-formatted string, not a Date - formatting it here
+  // instead (client-side) caused a hydration mismatch, since the dev
+  // server's locale/timezone defaults don't match the browser's.
+  summary: { content: string; generatedAt: string; model: string } | null;
 }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +43,7 @@ export function FantasyOutlook({
       {summary ? (
         <>
           <p className="text-sm leading-relaxed text-neutral-200">{summary.content}</p>
-          <p className="mt-2 text-xs text-neutral-500">
-            Generated {summary.generatedAt.toLocaleString()}
-          </p>
+          <p className="mt-2 text-xs text-neutral-500">Generated {summary.generatedAt}</p>
         </>
       ) : (
         <p className="text-neutral-400">

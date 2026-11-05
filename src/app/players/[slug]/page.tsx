@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { calculateAge, formatLineupPosition } from "@/lib/format";
 import { SeasonStatsTable } from "./SeasonStatsTable";
+import { FantasyOutlook } from "./FantasyOutlook";
 
 export const revalidate = 300;
 
@@ -27,6 +28,7 @@ export default async function PlayerPage({
         orderBy: { detectedAt: "desc" },
         include: { fromTeam: true, toTeam: true },
       },
+      aiSummary: true,
     },
   });
 
@@ -107,6 +109,8 @@ export default async function PlayerPage({
       </div>
 
       <SeasonStatsTable seasonStats={player.seasonStats} isGoalie={player.position === "G"} />
+
+      <FantasyOutlook slug={player.slug} summary={player.aiSummary} />
 
       {player.transactions.length > 0 && (
         <section>

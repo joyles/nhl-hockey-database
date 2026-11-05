@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { calculateAge, formatLineupPosition, secondsToToi } from "@/lib/format";
 import { StatTile } from "@/components/StatTile";
+import { accentColor } from "@/lib/teamColor";
 import { SeasonStatsTable } from "./SeasonStatsTable";
 import { FantasyOutlook } from "./FantasyOutlook";
 
@@ -53,6 +54,7 @@ export default async function PlayerPage({
   const latestStat = player.seasonStats.find((s) => s.gameTypeId === 2);
   const primary = player.currentTeam?.primaryColor ?? null;
   const secondary = player.currentTeam?.secondaryColor ?? primary;
+  const accent = accentColor(player.currentTeam);
 
   return (
     <div className="flex flex-col gap-8">
@@ -131,19 +133,19 @@ export default async function PlayerPage({
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {isGoalie ? (
             <>
-              <StatTile label="GP" value={latestStat.gamesPlayed ?? "-"} accent={primary} />
-              <StatTile label="W" value={latestStat.wins ?? "-"} accent={primary} />
-              <StatTile label="L" value={latestStat.losses ?? "-"} accent={primary} />
-              <StatTile label="GAA" value={latestStat.goalsAgainstAvg?.toFixed(2) ?? "-"} accent={primary} />
-              <StatTile label="SV%" value={latestStat.savePct?.toFixed(3) ?? "-"} accent={primary} />
+              <StatTile label="GP" value={latestStat.gamesPlayed ?? "-"} accent={accent} />
+              <StatTile label="W" value={latestStat.wins ?? "-"} accent={accent} />
+              <StatTile label="L" value={latestStat.losses ?? "-"} accent={accent} />
+              <StatTile label="GAA" value={latestStat.goalsAgainstAvg?.toFixed(2) ?? "-"} accent={accent} />
+              <StatTile label="SV%" value={latestStat.savePct?.toFixed(3) ?? "-"} accent={accent} />
             </>
           ) : (
             <>
-              <StatTile label="GP" value={latestStat.gamesPlayed ?? "-"} accent={primary} />
-              <StatTile label="G" value={latestStat.goals ?? "-"} accent={primary} />
-              <StatTile label="A" value={latestStat.assists ?? "-"} accent={primary} />
-              <StatTile label="P" value={latestStat.points ?? "-"} accent={primary} />
-              <StatTile label="TOI/G" value={secondsToToi(latestStat.avgToiSeconds)} accent={primary} />
+              <StatTile label="GP" value={latestStat.gamesPlayed ?? "-"} accent={accent} />
+              <StatTile label="G" value={latestStat.goals ?? "-"} accent={accent} />
+              <StatTile label="A" value={latestStat.assists ?? "-"} accent={accent} />
+              <StatTile label="P" value={latestStat.points ?? "-"} accent={accent} />
+              <StatTile label="TOI/G" value={secondsToToi(latestStat.avgToiSeconds)} accent={accent} />
             </>
           )}
         </div>

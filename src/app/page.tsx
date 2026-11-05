@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { accentColor } from "@/lib/teamColor";
 
 // Force dynamic (request-time) rendering rather than build-time static
 // generation: this is a live feed, and Vercel's "Sensitive" env vars (where
@@ -15,15 +16,24 @@ export default async function Home() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">What changed</h1>
+      <div>
+        <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          Live feed
+        </span>
+        <h1 className="text-2xl font-semibold">What changed</h1>
+      </div>
       {transactions.length === 0 ? (
         <p className="text-neutral-400">
           No transactions logged yet - they show up here once the roster sync job runs.
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-neutral-800">
+        <ul className="flex flex-col gap-2">
           {transactions.map((t) => (
-            <li key={t.id} className="flex items-center justify-between gap-4 py-3">
+            <li
+              key={t.id}
+              className="flex items-center justify-between gap-4 rounded border border-neutral-800 border-l-4 bg-neutral-900 px-4 py-3"
+              style={accentColor(t.toTeam) ? { borderLeftColor: accentColor(t.toTeam)! } : undefined}
+            >
               <div>
                 <Link href={`/players/${t.player.slug}`} className="font-medium hover:underline">
                   {t.player.firstName} {t.player.lastName}

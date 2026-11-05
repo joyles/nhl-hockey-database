@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { calculateAge } from "@/lib/format";
+import { accentColor } from "@/lib/teamColor";
 
 export const revalidate = 300;
 
@@ -27,7 +28,7 @@ export default async function PlayersPage({
       ...(team ? { currentTeam: { abbrev: team } } : {}),
       ...(position ? { position } : {}),
     },
-    include: { currentTeam: true },
+    include: { currentTeam: { select: { abbrev: true, primaryColor: true, secondaryColor: true } } },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     take: 200,
   });
@@ -74,7 +75,7 @@ export default async function PlayersPage({
       </form>
 
       <table className="w-full text-left text-sm">
-        <thead className="text-neutral-400">
+        <thead className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
           <tr>
             <th className="py-2">Name</th>
             <th>Team</th>
@@ -91,7 +92,19 @@ export default async function PlayersPage({
                   {p.firstName} {p.lastName}
                 </Link>
               </td>
-              <td>{p.currentTeam?.abbrev ?? "-"}</td>
+              <td>
+                {p.currentTeam ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="size-2 rounded-full"
+                      style={{ background: accentColor(p.currentTeam) ?? "#525252" }}
+                    />
+                    {p.currentTeam.abbrev}
+                  </span>
+                ) : (
+                  "-"
+                )}
+              </td>
               <td>{p.position ?? "-"}</td>
               <td>{calculateAge(p.birthDate) ?? "-"}</td>
               <td>{p.sweaterNumber ?? "-"}</td>

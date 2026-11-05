@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { calculateAge } from "@/lib/format";
+import { accentColor } from "@/lib/teamColor";
 
 export const revalidate = 300;
 
@@ -68,6 +69,7 @@ export default async function TeamPage({
 
   const primary = team.primaryColor ?? null;
   const secondary = team.secondaryColor ?? primary;
+  const accent = accentColor(team);
 
   return (
     <div className="flex flex-col gap-8">
@@ -104,7 +106,7 @@ export default async function TeamPage({
               <div
                 key={unit}
                 className="rounded border border-neutral-800 border-t-2 bg-neutral-900 p-3"
-                style={primary ? { borderTopColor: primary } : undefined}
+                style={accent ? { borderTopColor: accent } : undefined}
               >
                 <div className="mb-1 text-xs font-semibold text-neutral-500">{unit}</div>
                 {byUnit.get(unit)!.map((la) => (

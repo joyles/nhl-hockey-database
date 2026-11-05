@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { accentColor } from "@/lib/teamColor";
 
 export const revalidate = 60;
 
@@ -45,9 +46,13 @@ export default async function TradesPage({
         </button>
       </form>
 
-      <ul className="flex flex-col divide-y divide-neutral-800">
+      <ul className="flex flex-col gap-2">
         {transactions.map((t) => (
-          <li key={t.id} className="flex items-center justify-between gap-4 py-3">
+          <li
+            key={t.id}
+            className="flex items-center justify-between gap-4 rounded border border-neutral-800 border-l-4 bg-neutral-900 px-4 py-3"
+            style={accentColor(t.toTeam) ? { borderLeftColor: accentColor(t.toTeam)! } : undefined}
+          >
             <div>
               <Link href={`/players/${t.player.slug}`} className="font-medium hover:underline">
                 {t.player.firstName} {t.player.lastName}

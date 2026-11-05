@@ -39,6 +39,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/trades" className="text-neutral-300 hover:text-white">
               Trades
             </Link>
+            <Link href="/trade-analyzer" className="text-neutral-300 hover:text-white">
+              Trade Analyzer
+            </Link>
           </nav>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>

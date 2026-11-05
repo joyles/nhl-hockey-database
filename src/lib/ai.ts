@@ -91,7 +91,7 @@ export async function generatePlayerFantasySummary(input: PlayerSummaryInput): P
 
 export interface TradeSideSummary {
   label: string;
-  players: { name: string; position: string; team: string | null; score: number }[];
+  players: { id: number; name: string; position: string; team: string | null; score: number }[];
   totalScore: number;
 }
 

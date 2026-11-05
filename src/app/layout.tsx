@@ -14,9 +14,17 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NHL Hockey Database",
-  description: "Players, stats, lines, and trades across the NHL.",
+  title: "Fantasy Puck",
+  description: "Players, stats, lines, trades, and fantasy analysis across the NHL.",
 };
+
+const NAV_ITEMS = [
+  { href: "/", label: "Home" },
+  { href: "/players", label: "Players" },
+  { href: "/teams", label: "Teams" },
+  { href: "/trade-analyzer", label: "Trade Analyzer" },
+  { href: "/trades", label: "Trades" },
+];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -24,27 +32,41 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-neutral-950 text-neutral-100">
-        <header className="border-b border-neutral-800">
-          <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3 text-sm">
-            <Link href="/" className="font-semibold text-base">
-              NHL DB
-            </Link>
-            <Link href="/players" className="text-neutral-300 hover:text-white">
-              Players
-            </Link>
-            <Link href="/teams" className="text-neutral-300 hover:text-white">
-              Teams
-            </Link>
-            <Link href="/trades" className="text-neutral-300 hover:text-white">
-              Trades
-            </Link>
-            <Link href="/trade-analyzer" className="text-neutral-300 hover:text-white">
-              Trade Analyzer
-            </Link>
+      <body className="flex min-h-full bg-neutral-950 text-neutral-100">
+        <aside className="hidden w-56 shrink-0 flex-col border-r border-neutral-800 bg-neutral-950 md:flex">
+          <Link href="/" className="block border-b border-neutral-800 px-5 py-5">
+            <span className="text-lg font-extrabold tracking-tight">
+              FANTASY<span className="text-blue-500">PUCK</span>
+            </span>
+          </Link>
+          <nav className="flex flex-col gap-1 px-3 py-4">
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="rounded border-l-2 border-transparent px-3 py-2 text-sm font-semibold uppercase tracking-wide text-neutral-400 hover:border-blue-500 hover:bg-neutral-900 hover:text-white"
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
-        </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+        </aside>
+
+        <div className="flex min-h-full flex-1 flex-col">
+          <header className="flex items-center justify-between border-b border-neutral-800 px-4 py-3 md:hidden">
+            <Link href="/" className="text-base font-extrabold tracking-tight">
+              FANTASY<span className="text-blue-500">PUCK</span>
+            </Link>
+          </header>
+          <nav className="flex gap-4 overflow-x-auto border-b border-neutral-800 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-400 md:hidden">
+            {NAV_ITEMS.map((item) => (
+              <Link key={item.href} href={item.href} className="shrink-0 hover:text-white">
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+        </div>
       </body>
     </html>
   );

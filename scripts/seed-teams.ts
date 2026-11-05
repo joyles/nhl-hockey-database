@@ -13,6 +13,8 @@ async function main() {
           conference: team.conference,
           division: team.division,
           logoUrl: teamLogoUrl(team.abbrev),
+          primaryColor: team.primaryColor,
+          secondaryColor: team.secondaryColor,
         },
         create: {
           abbrev: team.abbrev,
@@ -20,6 +22,8 @@ async function main() {
           conference: team.conference,
           division: team.division,
           logoUrl: teamLogoUrl(team.abbrev),
+          primaryColor: team.primaryColor,
+          secondaryColor: team.secondaryColor,
         },
       });
     }

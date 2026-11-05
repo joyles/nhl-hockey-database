@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -65,16 +66,46 @@ export default async function TeamPage({
   const assignedPlayerIds = new Set(lineAssignments.map((la) => la.playerId));
   const unassigned = roster.filter((p) => !assignedPlayerIds.has(p.id));
 
+  const primary = team.primaryColor ?? null;
+  const secondary = team.secondaryColor ?? primary;
+
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-semibold">{team.name}</h1>
+      <div className="overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900">
+        <div
+          className="h-1.5 w-full"
+          style={
+            primary ? { background: `linear-gradient(90deg, ${primary}, ${secondary})` } : undefined
+          }
+        />
+        <div
+          className="flex items-center gap-6 p-6"
+          style={
+            primary ? { backgroundImage: `linear-gradient(135deg, ${primary}26, transparent 65%)` } : undefined
+          }
+        >
+          {team.logoUrl && (
+            <Image src={team.logoUrl} alt={team.name} width={80} height={80} unoptimized />
+          )}
+          <div>
+            <h1 className="text-2xl font-semibold">{team.name}</h1>
+            <p className="text-neutral-400">
+              {team.conference} Conference - {team.division} Division
+            </p>
+          </div>
+        </div>
+      </div>
 
       {lineAssignments.length > 0 ? (
         <section>
           <h2 className="mb-2 text-lg font-semibold">Lines (as of {latestLines!.scrapedAt.toLocaleString()})</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
             {LINE_ORDER.filter((unit) => byUnit.has(unit)).map((unit) => (
-              <div key={unit} className="rounded border border-neutral-800 p-3">
+              <div
+                key={unit}
+                className="rounded border border-neutral-800 border-t-2 bg-neutral-900 p-3"
+                style={primary ? { borderTopColor: primary } : undefined}
+              >
                 <div className="mb-1 text-xs font-semibold text-neutral-500">{unit}</div>
                 {byUnit.get(unit)!.map((la) => (
                   <Link

@@ -16,13 +16,15 @@
     "sync:players": "tsx scripts/sync-player-details.ts",
     "sync:lines": "tsx scripts/sync-lines.ts",
     "sync:draft": "tsx scripts/sync-draft.ts",
-    "sync:fantasy": "tsx scripts/sync-fantasy-stats.ts"
+    "sync:fantasy": "tsx scripts/sync-fantasy-stats.ts",
+    "sync:ai-summaries": "tsx scripts/sync-ai-summaries.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
     "@prisma/adapter-neon": "^7.10.1",
     "@prisma/client": "7.10.1",
     "@types/ws": "^8.18.2",
+    "ai": "^7.0.163",
     "cheerio": "^1.2.0",
     "dotenv": "^18.0.8",
     "next": "16.4.2",

@@ -15,6 +15,8 @@ model Team {
   conference String?
   division   String?
   logoUrl    String?
+  primaryColor   String? // hex, for GM-mode team theming
+  secondaryColor String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -58,8 +60,21 @@ model Player {
   seasonStats     PlayerSeasonStat[]
   transactions    Transaction[]
   lineAssignments LineAssignment[]
+  aiSummary       PlayerAiSummary?
 
   @@index([lastName, firstName])
+}
+
+// Cached AI-generated fantasy-value writeup, regenerated nightly by
+// sync-ai-summaries.ts (and immediately on a detected trade). Never
+// generated on a page visit - see src/lib/ai.ts.
+model PlayerAiSummary {
+  id          Int      @id @default(autoincrement())
+  playerId    Int      @unique
+  player      Player   @relation(fields: [playerId], references: [id])
+  content     String
+  model       String
+  generatedAt DateTime @default(now())
 }
 
 // One row per player/season/game-type/team so a mid-season trade doesn't

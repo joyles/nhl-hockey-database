@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
         </div>
+        <Analytics />
       </body>
     </html>
   );

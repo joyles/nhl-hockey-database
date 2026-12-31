@@ -120,6 +120,33 @@ interface StatsRestResponse<T> {
   total: number;
 }
 
+// The Stats REST API occasionally throws a transient error (e.g. a bare 400)
+// on an otherwise-valid request - seen in practice, self-resolving on retry.
+async function fetchWithRetry(url: string, path: string, maxAttempts = 3): Promise<Response> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        headers: { "User-Agent": "nhl-hockey-database (personal project)" },
+      });
+    } catch (err) {
+      if (attempt === maxAttempts) throw err;
+      await sleep(500 * 2 ** (attempt - 1));
+      continue;
+    }
+    if (res.ok) return res;
+    if (attempt === maxAttempts) {
+      throw new Error(`NHL Stats API ${path} -> ${res.status} ${res.statusText}`);
+    }
+    await sleep(500 * 2 ** (attempt - 1));
+  }
+  throw new Error(`NHL Stats API ${path} -> exhausted retries`);
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function getAllPages<T>(path: string, cayenneExp: string): Promise<T[]> {
   const pageSize = 100;
   const results: T[] = [];
@@ -127,10 +154,7 @@ async function getAllPages<T>(path: string, cayenneExp: string): Promise<T[]> {
 
   while (true) {
     const url = `${STATS_BASE_URL}${path}?limit=${pageSize}&start=${start}&cayenneExp=${encodeURIComponent(cayenneExp)}`;
-    const res = await fetch(url, {
-      headers: { "User-Agent": "nhl-hockey-database (personal project)" },
-    });
-    if (!res.ok) throw new Error(`NHL Stats API ${path} -> ${res.status} ${res.statusText}`);
+    const res = await fetchWithRetry(url, path);
     const page = (await res.json()) as StatsRestResponse<T>;
     results.push(...page.data);
     start += pageSize;

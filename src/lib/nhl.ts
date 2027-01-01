@@ -6,12 +6,7 @@
 const BASE_URL = "https://api-web.nhle.com/v1";
 
 async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { "User-Agent": "nhl-hockey-database (personal project)" },
-  });
-  if (!res.ok) {
-    throw new Error(`NHL API ${path} -> ${res.status} ${res.statusText}`);
-  }
+  const res = await fetchWithRetry(`${BASE_URL}${path}`, path);
   return res.json() as Promise<T>;
 }
 
@@ -109,6 +104,26 @@ export function getDraftPicks(season: number): Promise<{ picks: DraftPick[] }> {
   return getJson(`/draft/picks/${season}/all`);
 }
 
+// Game-by-game log (newest first), used to spot recent form - see
+// sync-recent-form.ts. Skaters only: goals/assists/points is all we need,
+// and it's a simpler, more intuitive "trending" signal than pulling in the
+// peripheral categories (hits, blocks) that only live in the Stats REST API.
+export interface SkaterGameLogEntry {
+  gameId: number;
+  gameDate: string;
+  goals: number;
+  assists: number;
+  points: number;
+}
+
+export function getSkaterGameLog(
+  playerId: number,
+  season: number,
+  gameTypeId: number
+): Promise<{ gameLog: SkaterGameLogEntry[] }> {
+  return getJson(`/player/${playerId}/game-log/${season}/${gameTypeId}`);
+}
+
 // The NHL's Stats REST API (api.nhle.com/stats/rest), separate from the Web
 // API above. Used only for season totals the Web API doesn't expose: hits,
 // blockedShots, giveaways, takeaways (skater/realtime) and raw goalie saves
@@ -120,8 +135,9 @@ interface StatsRestResponse<T> {
   total: number;
 }
 
-// The Stats REST API occasionally throws a transient error (e.g. a bare 400)
-// on an otherwise-valid request - seen in practice, self-resolving on retry.
+// Both NHL API surfaces occasionally throw a transient error (e.g. a bare
+// 400) on an otherwise-valid request - seen in practice, self-resolving on
+// retry.
 async function fetchWithRetry(url: string, path: string, maxAttempts = 3): Promise<Response> {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let res: Response;
@@ -136,11 +152,11 @@ async function fetchWithRetry(url: string, path: string, maxAttempts = 3): Promi
     }
     if (res.ok) return res;
     if (attempt === maxAttempts) {
-      throw new Error(`NHL Stats API ${path} -> ${res.status} ${res.statusText}`);
+      throw new Error(`NHL API ${path} -> ${res.status} ${res.statusText}`);
     }
     await sleep(500 * 2 ** (attempt - 1));
   }
-  throw new Error(`NHL Stats API ${path} -> exhausted retries`);
+  throw new Error(`NHL API ${path} -> exhausted retries`);
 }
 
 function sleep(ms: number) {

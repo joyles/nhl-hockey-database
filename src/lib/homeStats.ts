@@ -195,3 +195,56 @@ export async function getHomeStats(): Promise<{ hotPicks: HotPick[]; topPerforme
     topPerformers: topPerformers.slice(0, 10),
   };
 }
+
+export interface TrendingPlayer {
+  id: number;
+  slug: string;
+  firstName: string;
+  lastName: string;
+  position: string | null;
+  team: { abbrev: string; logoUrl: string | null } | null;
+  last10GamesPlayed: number;
+  last10Ppg: number;
+  seasonPpg: number;
+  formDelta: number;
+}
+
+// Skaters whose points-per-game over their last 10 games is running well
+// ahead of their season-long rate - cached nightly by sync-recent-form.ts,
+// so this is a cheap indexed read, no live API calls.
+export async function getTrendingUp(limit = 5): Promise<TrendingPlayer[]> {
+  const rows = await prisma.playerRecentForm.findMany({
+    where: { last10GamesPlayed: { gte: 5 }, seasonGamesPlayed: { gte: 10 }, formDelta: { gt: 0 } },
+    orderBy: { formDelta: "desc" },
+    take: limit,
+    select: {
+      last10GamesPlayed: true,
+      last10Ppg: true,
+      seasonPpg: true,
+      formDelta: true,
+      player: {
+        select: {
+          id: true,
+          slug: true,
+          firstName: true,
+          lastName: true,
+          position: true,
+          currentTeam: { select: { abbrev: true, logoUrl: true } },
+        },
+      },
+    },
+  });
+
+  return rows.map((r) => ({
+    id: r.player.id,
+    slug: r.player.slug,
+    firstName: r.player.firstName,
+    lastName: r.player.lastName,
+    position: r.player.position,
+    team: r.player.currentTeam,
+    last10GamesPlayed: r.last10GamesPlayed,
+    last10Ppg: r.last10Ppg,
+    seasonPpg: r.seasonPpg,
+    formDelta: r.formDelta,
+  }));
+}

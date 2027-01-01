@@ -2,7 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { accentColor } from "@/lib/teamColor";
-import { getHomeStats, type HomePlayerStat, type HotPick } from "@/lib/homeStats";
+import {
+  getHomeStats,
+  getTrendingUp,
+  type HomePlayerStat,
+  type HotPick,
+  type TrendingPlayer,
+} from "@/lib/homeStats";
 
 // Force dynamic (request-time) rendering rather than build-time static
 // generation: this is a live feed, and Vercel's "Sensitive" env vars (where
@@ -26,13 +32,14 @@ function TeamBadge({ team }: { team: HomePlayerStat["team"] }) {
 }
 
 export default async function Home() {
-  const [transactions, { hotPicks, topPerformers }] = await Promise.all([
+  const [transactions, { hotPicks, topPerformers }, trendingUp] = await Promise.all([
     prisma.transaction.findMany({
       orderBy: { detectedAt: "desc" },
       take: 15,
       include: { player: true, fromTeam: true, toTeam: true },
     }),
     getHomeStats(),
+    getTrendingUp(),
   ]);
 
   return (
@@ -120,6 +127,43 @@ export default async function Home() {
               ))}
             </tbody>
           </table>
+        </section>
+      )}
+
+      {trendingUp.length > 0 && (
+        <section>
+          <div className="mb-3">
+            <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              Trending up
+            </span>
+            <h2 className="text-xl font-semibold">Improving over the last 10 games</h2>
+            <p className="text-sm text-neutral-500">
+              Points per game over each skater&apos;s last 10 games versus their season average.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {trendingUp.map((p: TrendingPlayer) => (
+              <Link
+                key={p.id}
+                href={`/players/${p.slug}`}
+                className="flex flex-col gap-2 rounded border border-neutral-800 bg-neutral-900 p-3 hover:border-neutral-600"
+              >
+                <div className="flex items-center gap-1.5 text-sm font-medium">
+                  <TeamBadge team={p.team} />
+                  {p.firstName} {p.lastName}
+                </div>
+                <div className="text-xs text-neutral-500">
+                  {p.team?.abbrev ?? "FA"} - {p.position ?? "-"} - last {p.last10GamesPlayed} GP
+                </div>
+                <div className="text-sm">
+                  <span className="font-semibold text-emerald-400">+{p.formDelta.toFixed(2)} pts/gm</span>
+                </div>
+                <div className="text-xs text-neutral-500">
+                  {p.last10Ppg.toFixed(2)} pts/gm last 10 - {p.seasonPpg.toFixed(2)} pts/gm season
+                </div>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 

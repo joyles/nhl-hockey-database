@@ -61,6 +61,7 @@ model Player {
   transactions    Transaction[]
   lineAssignments LineAssignment[]
   aiSummary       PlayerAiSummary?
+  recentForm      PlayerRecentForm?
 
   @@index([lastName, firstName])
 }
@@ -75,6 +76,25 @@ model PlayerAiSummary {
   content     String
   model       String
   generatedAt DateTime @default(now())
+}
+
+// Cached "recent form" signal, refreshed nightly by sync-recent-form.ts:
+// points-per-game over a skater's last 10 games versus their season-long
+// points-per-game. Skaters only - see getSkaterGameLog in src/lib/nhl.ts.
+model PlayerRecentForm {
+  id                Int      @id @default(autoincrement())
+  playerId          Int      @unique
+  player            Player   @relation(fields: [playerId], references: [id])
+  last10GamesPlayed Int
+  last10Points      Int
+  last10Ppg         Float
+  seasonGamesPlayed Int
+  seasonPoints      Int
+  seasonPpg         Float
+  formDelta         Float // last10Ppg - seasonPpg
+  updatedAt         DateTime @updatedAt
+
+  @@index([formDelta])
 }
 
 // One row per player/season/game-type/team so a mid-season trade doesn't

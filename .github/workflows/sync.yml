@@ -8,6 +8,8 @@ on:
     - cron: "0 9 * * *"
     # Fantasy stats (hits/blocks/goalie) - 30 min after player-details, same night
     - cron: "30 9 * * *"
+    # Recent form (last-10-games pace) - after fantasy-stats, same night
+    - cron: "45 9 * * *"
     # AI fantasy summaries - after player-details + fantasy-stats finish
     - cron: "0 10 * * *"
     # Line/PP/PK scrape - every 3 hours
@@ -17,7 +19,7 @@ on:
       job:
         description: "Run a single job instead of the schedule-matched one"
         type: choice
-        options: [rosters, player-details, fantasy-stats, ai-summaries, lines, draft]
+        options: [rosters, player-details, fantasy-stats, recent-form, ai-summaries, lines, draft]
       draftYear:
         description: "Draft year to backfill (only used when job=draft)"
         type: string
@@ -50,6 +52,7 @@ jobs:
               "*/30 * * * *") echo "jobs=rosters" >> "$GITHUB_OUTPUT" ;;
               "0 9 * * *") echo "jobs=player-details" >> "$GITHUB_OUTPUT" ;;
               "30 9 * * *") echo "jobs=fantasy-stats" >> "$GITHUB_OUTPUT" ;;
+              "45 9 * * *") echo "jobs=recent-form" >> "$GITHUB_OUTPUT" ;;
               "0 10 * * *") echo "jobs=ai-summaries" >> "$GITHUB_OUTPUT" ;;
               "0 */3 * * *") echo "jobs=lines" >> "$GITHUB_OUTPUT" ;;
             esac
@@ -63,6 +66,9 @@ jobs:
       - name: sync-fantasy-stats
         if: steps.pick.outputs.jobs == 'fantasy-stats'
         run: npx tsx scripts/sync-fantasy-stats.ts
+      - name: sync-recent-form
+        if: steps.pick.outputs.jobs == 'recent-form'
+        run: npx tsx scripts/sync-recent-form.ts
       - name: sync-ai-summaries
         if: steps.pick.outputs.jobs == 'ai-summaries'
         run: npx tsx scripts/sync-ai-summaries.ts

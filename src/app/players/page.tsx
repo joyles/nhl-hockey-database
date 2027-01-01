@@ -37,7 +37,10 @@ export default async function PlayersPage({
     include: {
       currentTeam: { select: { abbrev: true, logoUrl: true } },
       seasonStats: latestSeason
-        ? { where: { season: latestSeason.season, gameTypeId: 2 }, select: { points: true } }
+        ? {
+            where: { season: latestSeason.season, gameTypeId: 2 },
+            select: { points: true, goals: true, assists: true, gamesPlayed: true },
+          }
         : false,
     },
   });
@@ -48,6 +51,9 @@ export default async function PlayersPage({
     .map((p) => ({
       ...p,
       seasonPoints: p.seasonStats?.reduce((sum, s) => sum + (s.points ?? 0), 0) ?? 0,
+      seasonGoals: p.seasonStats?.reduce((sum, s) => sum + (s.goals ?? 0), 0) ?? 0,
+      seasonAssists: p.seasonStats?.reduce((sum, s) => sum + (s.assists ?? 0), 0) ?? 0,
+      seasonGamesPlayed: p.seasonStats?.reduce((sum, s) => sum + (s.gamesPlayed ?? 0), 0) ?? 0,
     }))
     .sort(
       (a, b) =>
@@ -104,6 +110,9 @@ export default async function PlayersPage({
             <th className="py-2">Name</th>
             <th>Team</th>
             <th>Pos</th>
+            <th>GP</th>
+            <th>G</th>
+            <th>A</th>
             <th>Pts</th>
             <th>Age</th>
             <th>#</th>
@@ -139,6 +148,9 @@ export default async function PlayersPage({
                 )}
               </td>
               <td>{p.position ?? "-"}</td>
+              <td>{p.seasonGamesPlayed}</td>
+              <td>{p.seasonGoals}</td>
+              <td>{p.seasonAssists}</td>
               <td>{p.seasonPoints}</td>
               <td>{calculateAge(p.birthDate) ?? "-"}</td>
               <td>{p.sweaterNumber ?? "-"}</td>

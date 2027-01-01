@@ -48,13 +48,18 @@ export default async function PlayersPage({
   // Default sort: top points for the current season first (summed across any
   // mid-season trade splits), ties broken alphabetically.
   const playersByPoints = players
-    .map((p) => ({
-      ...p,
-      seasonPoints: p.seasonStats?.reduce((sum, s) => sum + (s.points ?? 0), 0) ?? 0,
-      seasonGoals: p.seasonStats?.reduce((sum, s) => sum + (s.goals ?? 0), 0) ?? 0,
-      seasonAssists: p.seasonStats?.reduce((sum, s) => sum + (s.assists ?? 0), 0) ?? 0,
-      seasonGamesPlayed: p.seasonStats?.reduce((sum, s) => sum + (s.gamesPlayed ?? 0), 0) ?? 0,
-    }))
+    .map((p) => {
+      const seasonPoints = p.seasonStats?.reduce((sum, s) => sum + (s.points ?? 0), 0) ?? 0;
+      const seasonGamesPlayed = p.seasonStats?.reduce((sum, s) => sum + (s.gamesPlayed ?? 0), 0) ?? 0;
+      return {
+        ...p,
+        seasonPoints,
+        seasonGoals: p.seasonStats?.reduce((sum, s) => sum + (s.goals ?? 0), 0) ?? 0,
+        seasonAssists: p.seasonStats?.reduce((sum, s) => sum + (s.assists ?? 0), 0) ?? 0,
+        seasonGamesPlayed,
+        seasonPpg: seasonGamesPlayed > 0 ? seasonPoints / seasonGamesPlayed : 0,
+      };
+    })
     .sort(
       (a, b) =>
         b.seasonPoints - a.seasonPoints ||
@@ -111,10 +116,11 @@ export default async function PlayersPage({
               <th className="py-2 pr-4">Name</th>
               <th className="pr-4">Team</th>
               <th className="pr-4">Pos</th>
+              <th className="pr-4">PPG</th>
+              <th className="pr-4">Pts</th>
               <th className="pr-4">GP</th>
               <th className="pr-4">G</th>
               <th className="pr-4">A</th>
-              <th className="pr-4">Pts</th>
               <th className="pr-4">Age</th>
               <th>#</th>
             </tr>
@@ -149,10 +155,11 @@ export default async function PlayersPage({
                   )}
                 </td>
                 <td className="pr-4">{p.position ?? "-"}</td>
+                <td className="pr-4">{p.seasonGamesPlayed > 0 ? p.seasonPpg.toFixed(2) : "-"}</td>
+                <td className="pr-4">{p.seasonPoints}</td>
                 <td className="pr-4">{p.seasonGamesPlayed}</td>
                 <td className="pr-4">{p.seasonGoals}</td>
                 <td className="pr-4">{p.seasonAssists}</td>
-                <td className="pr-4">{p.seasonPoints}</td>
                 <td className="pr-4">{calculateAge(p.birthDate) ?? "-"}</td>
                 <td>{p.sweaterNumber ?? "-"}</td>
               </tr>

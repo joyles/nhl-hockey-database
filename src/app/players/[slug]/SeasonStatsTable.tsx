@@ -45,6 +45,8 @@ const dash = (v: number | null | undefined) => (v == null ? "-" : v);
 const pct = (v: number | null | undefined) => (v == null ? "-" : v.toFixed(3));
 const avg = (v: number | null | undefined) => (v == null ? "-" : v.toFixed(2));
 const pts = (n: number) => n.toFixed(1);
+const ppg = (points: number | null, gamesPlayed: number | null) =>
+  gamesPlayed ? ((points ?? 0) / gamesPlayed).toFixed(2) : "-";
 
 interface Column {
   header: string;
@@ -55,10 +57,11 @@ interface Column {
 // ESPN's default points-league categories: skaters G/A/PPP/SHP/SOG/HIT/BLK, goalies W/OTL/SO/SV/GA.
 const SKATER_COLUMNS: Record<View, Column[]> = {
   Standard: [
+    { header: "PPG", render: (s) => ppg(s.points, s.gamesPlayed) },
+    { header: "P", render: (s) => dash(s.points) },
     { header: "GP", render: (s) => dash(s.gamesPlayed) },
     { header: "G", render: (s) => dash(s.goals) },
     { header: "A", render: (s) => dash(s.assists) },
-    { header: "P", render: (s) => dash(s.points) },
     { header: "+/-", render: (s) => dash(s.plusMinus) },
     { header: "PIM", render: (s) => dash(s.pim) },
     { header: "TOI/G", render: (s) => secondsToToi(s.avgToiSeconds) },

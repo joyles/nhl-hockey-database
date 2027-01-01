@@ -14,6 +14,12 @@ export default async function PlayersPage({
 
   const teams = await prisma.team.findMany({ orderBy: { abbrev: "asc" } });
 
+  const latestSeason = await prisma.playerSeasonStat.findFirst({
+    where: { gameTypeId: 2 },
+    orderBy: { season: "desc" },
+    select: { season: true },
+  });
+
   const players = await prisma.player.findMany({
     where: {
       isActive: true,
@@ -28,10 +34,28 @@ export default async function PlayersPage({
       ...(team ? { currentTeam: { abbrev: team } } : {}),
       ...(position ? { position } : {}),
     },
-    include: { currentTeam: { select: { abbrev: true, logoUrl: true } } },
-    orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
-    take: 200,
+    include: {
+      currentTeam: { select: { abbrev: true, logoUrl: true } },
+      seasonStats: latestSeason
+        ? { where: { season: latestSeason.season, gameTypeId: 2 }, select: { points: true } }
+        : false,
+    },
   });
+
+  // Default sort: top points for the current season first (summed across any
+  // mid-season trade splits), ties broken alphabetically.
+  const playersByPoints = players
+    .map((p) => ({
+      ...p,
+      seasonPoints: p.seasonStats?.reduce((sum, s) => sum + (s.points ?? 0), 0) ?? 0,
+    }))
+    .sort(
+      (a, b) =>
+        b.seasonPoints - a.seasonPoints ||
+        a.lastName.localeCompare(b.lastName) ||
+        a.firstName.localeCompare(b.firstName)
+    )
+    .slice(0, 200);
 
   return (
     <div className="flex flex-col gap-6">
@@ -80,12 +104,13 @@ export default async function PlayersPage({
             <th className="py-2">Name</th>
             <th>Team</th>
             <th>Pos</th>
+            <th>Pts</th>
             <th>Age</th>
             <th>#</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-neutral-800">
-          {players.map((p) => (
+          {playersByPoints.map((p) => (
             <tr key={p.id}>
               <td className="py-2">
                 <Link href={`/players/${p.slug}`} className="hover:underline">
@@ -114,13 +139,14 @@ export default async function PlayersPage({
                 )}
               </td>
               <td>{p.position ?? "-"}</td>
+              <td>{p.seasonPoints}</td>
               <td>{calculateAge(p.birthDate) ?? "-"}</td>
               <td>{p.sweaterNumber ?? "-"}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {players.length === 0 && (
+      {playersByPoints.length === 0 && (
         <p className="text-neutral-400">No players match those filters yet.</p>
       )}
     </div>

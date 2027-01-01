@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 import { secondsToToi, formatSeason, formatGameType } from "@/lib/format";
+import {
+  calculateSkaterFantasyScore,
+  calculateGoalieFantasyScore,
+  calculateYahooSkaterFantasyScore,
+  calculateYahooGoalieFantasyScore,
+} from "@/lib/fantasyScore";
 
 type SeasonStat = {
   id: number;
@@ -38,6 +44,7 @@ type View = (typeof VIEWS)[number];
 const dash = (v: number | null | undefined) => (v == null ? "-" : v);
 const pct = (v: number | null | undefined) => (v == null ? "-" : v.toFixed(3));
 const avg = (v: number | null | undefined) => (v == null ? "-" : v.toFixed(2));
+const pts = (n: number) => n.toFixed(1);
 
 interface Column {
   header: string;
@@ -63,6 +70,7 @@ const SKATER_COLUMNS: Record<View, Column[]> = {
     { header: "PPP", render: (s) => dash(s.ppPoints) },
     { header: "SOG", render: (s) => dash(s.shots) },
     { header: "HIT", render: (s) => dash(s.hits) },
+    { header: "Pts", render: (s) => pts(calculateYahooSkaterFantasyScore(s)) },
   ],
   ESPN: [
     { header: "G", render: (s) => dash(s.goals) },
@@ -72,6 +80,7 @@ const SKATER_COLUMNS: Record<View, Column[]> = {
     { header: "SOG", render: (s) => dash(s.shots) },
     { header: "HIT", render: (s) => dash(s.hits) },
     { header: "BLK", render: (s) => dash(s.blockedShots) },
+    { header: "Pts", render: (s) => pts(calculateSkaterFantasyScore(s)) },
   ],
 };
 
@@ -90,6 +99,7 @@ const GOALIE_COLUMNS: Record<View, Column[]> = {
     { header: "GAA", render: (s) => avg(s.goalsAgainstAvg) },
     { header: "SV%", render: (s) => pct(s.savePct) },
     { header: "SO", render: (s) => dash(s.shutouts) },
+    { header: "Pts", render: (s) => pts(calculateYahooGoalieFantasyScore(s)) },
   ],
   ESPN: [
     { header: "W", render: (s) => dash(s.wins) },
@@ -97,6 +107,7 @@ const GOALIE_COLUMNS: Record<View, Column[]> = {
     { header: "SO", render: (s) => dash(s.shutouts) },
     { header: "SV", render: (s) => dash(s.saves) },
     { header: "GA", render: (s) => dash(s.goalsAgainst) },
+    { header: "Pts", render: (s) => pts(calculateGoalieFantasyScore(s)) },
   ],
 };
 

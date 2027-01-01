@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { accentColor } from "@/lib/teamColor";
 import {
   getHomeStats,
   getTrendingUp,
@@ -183,15 +182,16 @@ export default async function Home() {
             {transactions.map((t) => (
               <li
                 key={t.id}
-                className="flex items-center justify-between gap-4 rounded border border-neutral-800 border-l-4 bg-neutral-900 px-4 py-3"
-                style={accentColor(t.toTeam) ? { borderLeftColor: accentColor(t.toTeam)! } : undefined}
+                className="flex items-center justify-between gap-4 rounded border border-neutral-800 bg-neutral-900 px-4 py-3"
               >
                 <div>
                   <Link href={`/players/${t.player.slug}`} className="font-medium hover:underline">
                     {t.player.firstName} {t.player.lastName}
                   </Link>
-                  <span className="ml-2 text-neutral-400">
-                    {t.fromTeam?.abbrev ?? "FA"} &rarr; {t.toTeam?.abbrev ?? "?"}
+                  <span className="ml-2 inline-flex items-center gap-1.5 text-neutral-400">
+                    <TeamBadge team={t.fromTeam} />
+                    {t.fromTeam?.abbrev ?? "FA"} &rarr; <TeamBadge team={t.toTeam} />
+                    {t.toTeam?.abbrev ?? "?"}
                   </span>
                   {t.description && <p className="text-sm text-neutral-500">{t.description}</p>}
                 </div>

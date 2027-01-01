@@ -139,30 +139,36 @@ export function SeasonStatsTable({
           ))}
         </div>
       </div>
-      <table className="w-full text-left text-sm">
-        <thead className="text-neutral-400">
-          <tr>
-            <th className="py-2">Season</th>
-            <th>Type</th>
-            <th>Team</th>
-            {columns.map((c) => (
-              <th key={c.header}>{c.header}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-neutral-800">
-          {seasonStats.map((s) => (
-            <tr key={s.id}>
-              <td className="py-2">{formatSeason(s.season)}</td>
-              <td>{formatGameType(s.gameTypeId)}</td>
-              <td>{s.team?.abbrev ?? s.teamName}</td>
-              {columns.map((c) => (
-                <td key={c.header}>{c.render(s)}</td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-neutral-400">
+            <tr>
+              <th className="py-2 pr-4">Season</th>
+              <th className="pr-4">Type</th>
+              <th className="pr-4">Team</th>
+              {columns.map((c, i) => (
+                <th key={c.header} className={i < columns.length - 1 ? "pr-4" : undefined}>
+                  {c.header}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-neutral-800">
+            {seasonStats.map((s) => (
+              <tr key={s.id}>
+                <td className="whitespace-nowrap py-2 pr-4">{formatSeason(s.season)}</td>
+                <td className="whitespace-nowrap pr-4">{formatGameType(s.gameTypeId)}</td>
+                <td className="whitespace-nowrap pr-4">{s.team?.abbrev ?? s.teamName}</td>
+                {columns.map((c, i) => (
+                  <td key={c.header} className={i < columns.length - 1 ? "pr-4" : undefined}>
+                    {c.render(s)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {seasonStats.length === 0 && <p className="text-neutral-400">No season stats yet.</p>}
     </section>
   );

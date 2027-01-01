@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </aside>
 
-        <div className="flex min-h-full flex-1 flex-col">
+        <div className="flex min-h-full min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between border-b border-neutral-800 px-4 py-3 md:hidden">
             <Link href="/" className="text-base font-extrabold tracking-tight">
               FANTASY<span className="text-blue-500">PUCK</span>

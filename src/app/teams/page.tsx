@@ -1,6 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { accentColor } from "@/lib/teamColor";
 
 // Same reason as the home page: Vercel's Sensitive env vars (DATABASE_URL)
 // aren't available during the build step, only at request time, so this
@@ -44,10 +44,18 @@ export default async function TeamsPage() {
                           className="flex items-center justify-between py-2 text-sm hover:text-white"
                         >
                           <span className="flex items-center gap-2">
-                            <span
-                              className="size-2 rounded-full"
-                              style={{ background: accentColor(t) ?? "#525252" }}
-                            />
+                            {t.logoUrl ? (
+                              <Image
+                                src={t.logoUrl}
+                                alt=""
+                                width={20}
+                                height={20}
+                                className="size-5 shrink-0"
+                                unoptimized
+                              />
+                            ) : (
+                              <span className="size-5 shrink-0 rounded-full bg-neutral-800" />
+                            )}
                             {t.name}
                           </span>
                           <span className="text-neutral-500">{t.abbrev}</span>

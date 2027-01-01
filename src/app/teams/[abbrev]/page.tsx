@@ -7,7 +7,7 @@ import { accentColor } from "@/lib/teamColor";
 
 export const revalidate = 300;
 
-const LINE_ORDER = [
+const FORWARD_LINES = [
   "F1-LW",
   "F1-C",
   "F1-RW",
@@ -20,17 +20,9 @@ const LINE_ORDER = [
   "F4-LW",
   "F4-C",
   "F4-RW",
-  "D1-L",
-  "D1-R",
-  "D2-L",
-  "D2-R",
-  "D3-L",
-  "D3-R",
-  "PP1",
-  "PP2",
-  "PK1",
-  "PK2",
 ];
+const DEFENSE_PAIRS = ["D1-L", "D1-R", "D2-L", "D2-R", "D3-L", "D3-R"];
+const SPECIAL_TEAMS = ["PP1", "PP2", "PK1", "PK2"];
 
 export default async function TeamPage({
   params,
@@ -99,28 +91,32 @@ export default async function TeamPage({
       </div>
 
       {lineAssignments.length > 0 ? (
-        <section>
-          <h2 className="mb-2 text-lg font-semibold">Lines (as of {latestLines!.scrapedAt.toLocaleString()})</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {LINE_ORDER.filter((unit) => byUnit.has(unit)).map((unit) => (
-              <div
-                key={unit}
-                className="rounded border border-neutral-800 border-t-2 bg-neutral-900 p-3"
-                style={accent ? { borderTopColor: accent } : undefined}
-              >
-                <div className="mb-1 text-xs font-semibold text-neutral-500">{unit}</div>
-                {byUnit.get(unit)!.map((la) => (
-                  <Link
-                    key={la.id}
-                    href={`/players/${la.player.slug}`}
-                    className="block text-sm hover:underline"
-                  >
-                    {la.player.firstName} {la.player.lastName}
-                  </Link>
-                ))}
-              </div>
-            ))}
-          </div>
+        <section className="flex flex-col gap-6">
+          <h2 className="text-lg font-semibold">Lines (as of {latestLines!.scrapedAt.toLocaleString()})</h2>
+
+          {FORWARD_LINES.some((unit) => byUnit.has(unit)) && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {FORWARD_LINES.filter((unit) => byUnit.has(unit)).map((unit) => (
+                <UnitCard key={unit} unit={unit} players={byUnit.get(unit)!} accent={accent} />
+              ))}
+            </div>
+          )}
+
+          {DEFENSE_PAIRS.some((unit) => byUnit.has(unit)) && (
+            <div className="grid grid-cols-2 gap-3">
+              {DEFENSE_PAIRS.filter((unit) => byUnit.has(unit)).map((unit) => (
+                <UnitCard key={unit} unit={unit} players={byUnit.get(unit)!} accent={accent} />
+              ))}
+            </div>
+          )}
+
+          {SPECIAL_TEAMS.some((unit) => byUnit.has(unit)) && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {SPECIAL_TEAMS.filter((unit) => byUnit.has(unit)).map((unit) => (
+                <UnitCard key={unit} unit={unit} players={byUnit.get(unit)!} accent={accent} />
+              ))}
+            </div>
+          )}
         </section>
       ) : (
         <p className="text-neutral-400">No line data scraped yet.</p>
@@ -155,6 +151,30 @@ export default async function TeamPage({
           </tbody>
         </table>
       </section>
+    </div>
+  );
+}
+
+function UnitCard({
+  unit,
+  players,
+  accent,
+}: {
+  unit: string;
+  players: { id: number; player: { slug: string; firstName: string; lastName: string } }[];
+  accent: string | null;
+}) {
+  return (
+    <div
+      className="rounded border border-neutral-800 border-t-2 bg-neutral-900 p-3"
+      style={accent ? { borderTopColor: accent } : undefined}
+    >
+      <div className="mb-1 text-xs font-semibold text-neutral-500">{unit}</div>
+      {players.map((la) => (
+        <Link key={la.id} href={`/players/${la.player.slug}`} className="block text-sm hover:underline">
+          {la.player.firstName} {la.player.lastName}
+        </Link>
+      ))}
     </div>
   );
 }

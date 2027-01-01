@@ -1,7 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { calculateAge } from "@/lib/format";
-import { accentColor } from "@/lib/teamColor";
 
 export const revalidate = 300;
 
@@ -28,7 +28,7 @@ export default async function PlayersPage({
       ...(team ? { currentTeam: { abbrev: team } } : {}),
       ...(position ? { position } : {}),
     },
-    include: { currentTeam: { select: { abbrev: true, primaryColor: true, secondaryColor: true } } },
+    include: { currentTeam: { select: { abbrev: true, logoUrl: true } } },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     take: 200,
   });
@@ -95,10 +95,18 @@ export default async function PlayersPage({
               <td>
                 {p.currentTeam ? (
                   <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className="size-2 rounded-full"
-                      style={{ background: accentColor(p.currentTeam) ?? "#525252" }}
-                    />
+                    {p.currentTeam.logoUrl ? (
+                      <Image
+                        src={p.currentTeam.logoUrl}
+                        alt=""
+                        width={18}
+                        height={18}
+                        className="size-[18px] shrink-0"
+                        unoptimized
+                      />
+                    ) : (
+                      <span className="size-[18px] shrink-0 rounded-full bg-neutral-800" />
+                    )}
                     {p.currentTeam.abbrev}
                   </span>
                 ) : (

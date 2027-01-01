@@ -1,34 +1,17 @@
-import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import {
   getHomeStats,
   getTrendingUp,
-  type HomePlayerStat,
   type HotPick,
   type TrendingPlayer,
 } from "@/lib/homeStats";
+import { TeamBadge } from "@/components/TeamBadge";
 
 // Force dynamic (request-time) rendering rather than build-time static
 // generation: this is a live feed, and Vercel's "Sensitive" env vars (where
 // DATABASE_URL lives) aren't available during the build step anyway.
 export const dynamic = "force-dynamic";
-
-function TeamBadge({ team }: { team: HomePlayerStat["team"] }) {
-  if (!team) return null;
-  return team.logoUrl ? (
-    <Image
-      src={team.logoUrl}
-      alt=""
-      width={16}
-      height={16}
-      className="size-4 shrink-0"
-      unoptimized
-    />
-  ) : (
-    <span className="size-4 shrink-0 rounded-full bg-neutral-800" />
-  );
-}
 
 export default async function Home() {
   const [transactions, { hotPicks, topPerformers }, trendingUp] = await Promise.all([

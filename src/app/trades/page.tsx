@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { accentColor } from "@/lib/teamColor";
+import { TeamBadge } from "@/components/TeamBadge";
+import {
+  calculateSkaterFantasyScore,
+  calculateGoalieFantasyScore,
+  calculateYahooSkaterFantasyScore,
+  calculateYahooGoalieFantasyScore,
+} from "@/lib/fantasyScore";
 
 export const revalidate = 60;
 
@@ -13,7 +19,13 @@ export default async function TradesPage({
 
   const teams = await prisma.team.findMany({ orderBy: { abbrev: "asc" } });
 
-  const transactions = await prisma.transaction.findMany({
+  const latestSeason = await prisma.playerSeasonStat.findFirst({
+    where: { gameTypeId: 2 },
+    orderBy: { season: "desc" },
+    select: { season: true },
+  });
+
+  const rawTransactions = await prisma.transaction.findMany({
     where: team
       ? {
           OR: [{ fromTeam: { abbrev: team } }, { toTeam: { abbrev: team } }],
@@ -21,7 +33,80 @@ export default async function TradesPage({
       : {},
     orderBy: { detectedAt: "desc" },
     take: 150,
-    include: { player: true, fromTeam: true, toTeam: true },
+    include: {
+      player: {
+        include: {
+          seasonStats: latestSeason
+            ? {
+                where: { season: latestSeason.season, gameTypeId: 2 },
+                select: {
+                  gamesPlayed: true,
+                  goals: true,
+                  assists: true,
+                  plusMinus: true,
+                  pim: true,
+                  ppPoints: true,
+                  shPoints: true,
+                  shots: true,
+                  hits: true,
+                  blockedShots: true,
+                  wins: true,
+                  otLosses: true,
+                  shutouts: true,
+                  saves: true,
+                  goalsAgainst: true,
+                },
+              }
+            : false,
+        },
+      },
+      fromTeam: true,
+      toTeam: true,
+    },
+  });
+
+  const transactions = rawTransactions.map((t) => {
+    const isGoalie = t.player.position === "G";
+    const sum = (key: "gamesPlayed" | "goals" | "assists" | "plusMinus" | "pim" | "ppPoints" | "shPoints" | "shots" | "hits" | "blockedShots" | "wins" | "otLosses" | "shutouts" | "saves" | "goalsAgainst") =>
+      t.player.seasonStats?.reduce((total, s) => total + (s[key] ?? 0), 0) ?? 0;
+    const gamesPlayed = sum("gamesPlayed");
+    const espnScore = isGoalie
+      ? calculateGoalieFantasyScore({
+          wins: sum("wins"),
+          otLosses: sum("otLosses"),
+          shutouts: sum("shutouts"),
+          saves: sum("saves"),
+          goalsAgainst: sum("goalsAgainst"),
+        })
+      : calculateSkaterFantasyScore({
+          goals: sum("goals"),
+          assists: sum("assists"),
+          ppPoints: sum("ppPoints"),
+          shPoints: sum("shPoints"),
+          shots: sum("shots"),
+          hits: sum("hits"),
+          blockedShots: sum("blockedShots"),
+        });
+    const yahooScore = isGoalie
+      ? calculateYahooGoalieFantasyScore({
+          wins: sum("wins"),
+          saves: sum("saves"),
+          goalsAgainst: sum("goalsAgainst"),
+          shutouts: sum("shutouts"),
+        })
+      : calculateYahooSkaterFantasyScore({
+          goals: sum("goals"),
+          assists: sum("assists"),
+          plusMinus: sum("plusMinus"),
+          pim: sum("pim"),
+          ppPoints: sum("ppPoints"),
+          shots: sum("shots"),
+        });
+    return {
+      ...t,
+      espnPpg: gamesPlayed > 0 ? espnScore / gamesPlayed : null,
+      yahooPpg: gamesPlayed > 0 ? yahooScore / gamesPlayed : null,
+    };
   });
 
   return (
@@ -50,15 +135,20 @@ export default async function TradesPage({
         {transactions.map((t) => (
           <li
             key={t.id}
-            className="flex items-center justify-between gap-4 rounded border border-neutral-800 border-l-4 bg-neutral-900 px-4 py-3"
-            style={accentColor(t.toTeam) ? { borderLeftColor: accentColor(t.toTeam)! } : undefined}
+            className="flex items-center justify-between gap-4 rounded border border-neutral-800 bg-neutral-900 px-4 py-3"
           >
             <div>
               <Link href={`/players/${t.player.slug}`} className="font-medium hover:underline">
                 {t.player.firstName} {t.player.lastName}
               </Link>
-              <span className="ml-2 text-neutral-400">
-                {t.fromTeam?.abbrev ?? "FA"} &rarr; {t.toTeam?.abbrev ?? "?"}
+              <span className="ml-2 inline-flex items-center gap-1.5 text-neutral-400">
+                <TeamBadge team={t.fromTeam} />
+                {t.fromTeam?.abbrev ?? "FA"} &rarr; <TeamBadge team={t.toTeam} />
+                {t.toTeam?.abbrev ?? "?"}
+              </span>
+              <span className="ml-2 text-xs text-neutral-500">
+                ESPN {t.espnPpg != null ? `${t.espnPpg.toFixed(2)}/gm` : "-"} &middot; Yahoo{" "}
+                {t.yahooPpg != null ? `${t.yahooPpg.toFixed(2)}/gm` : "-"}
               </span>
               {t.description && <p className="text-sm text-neutral-500">{t.description}</p>}
               {t.sourceUrl && (

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { calculateAge } from "@/lib/format";
+import { calculateSkaterFantasyScore, calculateGoalieFantasyScore } from "@/lib/fantasyScore";
 
 export const revalidate = 300;
 
@@ -39,30 +40,66 @@ export default async function PlayersPage({
       seasonStats: latestSeason
         ? {
             where: { season: latestSeason.season, gameTypeId: 2 },
-            select: { points: true, goals: true, assists: true, gamesPlayed: true },
+            select: {
+              points: true,
+              goals: true,
+              assists: true,
+              gamesPlayed: true,
+              ppPoints: true,
+              shPoints: true,
+              shots: true,
+              hits: true,
+              blockedShots: true,
+              wins: true,
+              otLosses: true,
+              shutouts: true,
+              saves: true,
+              goalsAgainst: true,
+            },
           }
         : false,
     },
   });
 
-  // Default sort: top points for the current season first (summed across any
-  // mid-season trade splits), ties broken alphabetically.
+  // Default sort: top fantasy score for the current season first (summed
+  // across any mid-season trade splits), ties broken alphabetically. Fantasy
+  // score - not real NHL points, which goalies don't meaningfully have - is
+  // what actually ranks players fairly across positions.
   const playersByPoints = players
     .map((p) => {
-      const seasonPoints = p.seasonStats?.reduce((sum, s) => sum + (s.points ?? 0), 0) ?? 0;
-      const seasonGamesPlayed = p.seasonStats?.reduce((sum, s) => sum + (s.gamesPlayed ?? 0), 0) ?? 0;
+      const isGoalie = p.position === "G";
+      const sum = (key: "points" | "goals" | "assists" | "gamesPlayed" | "ppPoints" | "shPoints" | "shots" | "hits" | "blockedShots" | "wins" | "otLosses" | "shutouts" | "saves" | "goalsAgainst") =>
+        p.seasonStats?.reduce((total, s) => total + (s[key] ?? 0), 0) ?? 0;
+      const seasonGamesPlayed = sum("gamesPlayed");
+      const fantasyScore = isGoalie
+        ? calculateGoalieFantasyScore({
+            wins: sum("wins"),
+            otLosses: sum("otLosses"),
+            shutouts: sum("shutouts"),
+            saves: sum("saves"),
+            goalsAgainst: sum("goalsAgainst"),
+          })
+        : calculateSkaterFantasyScore({
+            goals: sum("goals"),
+            assists: sum("assists"),
+            ppPoints: sum("ppPoints"),
+            shPoints: sum("shPoints"),
+            shots: sum("shots"),
+            hits: sum("hits"),
+            blockedShots: sum("blockedShots"),
+          });
       return {
         ...p,
-        seasonPoints,
-        seasonGoals: p.seasonStats?.reduce((sum, s) => sum + (s.goals ?? 0), 0) ?? 0,
-        seasonAssists: p.seasonStats?.reduce((sum, s) => sum + (s.assists ?? 0), 0) ?? 0,
+        seasonGoals: sum("goals"),
+        seasonAssists: sum("assists"),
         seasonGamesPlayed,
-        seasonPpg: seasonGamesPlayed > 0 ? seasonPoints / seasonGamesPlayed : 0,
+        fantasyScore,
+        fantasyPpg: seasonGamesPlayed > 0 ? fantasyScore / seasonGamesPlayed : 0,
       };
     })
     .sort(
       (a, b) =>
-        b.seasonPoints - a.seasonPoints ||
+        b.fantasyScore - a.fantasyScore ||
         a.lastName.localeCompare(b.lastName) ||
         a.firstName.localeCompare(b.firstName)
     )
@@ -155,8 +192,8 @@ export default async function PlayersPage({
                   )}
                 </td>
                 <td className="pr-4">{p.position ?? "-"}</td>
-                <td className="pr-4">{p.seasonGamesPlayed > 0 ? p.seasonPpg.toFixed(2) : "-"}</td>
-                <td className="pr-4">{p.seasonPoints}</td>
+                <td className="pr-4">{p.seasonGamesPlayed > 0 ? p.fantasyPpg.toFixed(2) : "-"}</td>
+                <td className="pr-4">{p.fantasyScore.toFixed(1)}</td>
                 <td className="pr-4">{p.seasonGamesPlayed}</td>
                 <td className="pr-4">{p.seasonGoals}</td>
                 <td className="pr-4">{p.seasonAssists}</td>

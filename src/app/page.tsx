@@ -101,8 +101,7 @@ export default async function Home() {
                   <th className="pr-4">Pos</th>
                   <th className="pr-4">PPG</th>
                   <th className="pr-4">Pts</th>
-                  <th className="pr-4">GP</th>
-                  <th>Fantasy score</th>
+                  <th>GP</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-800">
@@ -122,11 +121,10 @@ export default async function Home() {
                     </td>
                     <td className="pr-4">{p.position ?? "-"}</td>
                     <td className="pr-4">
-                      {p.gamesPlayed > 0 ? (p.points / p.gamesPlayed).toFixed(2) : "-"}
+                      {p.gamesPlayed > 0 ? (p.score / p.gamesPlayed).toFixed(2) : "-"}
                     </td>
-                    <td className="pr-4">{p.points}</td>
-                    <td className="pr-4">{p.gamesPlayed}</td>
-                    <td>{p.score.toFixed(1)}</td>
+                    <td className="pr-4">{p.score.toFixed(1)}</td>
+                    <td>{p.gamesPlayed}</td>
                   </tr>
                 ))}
               </tbody>

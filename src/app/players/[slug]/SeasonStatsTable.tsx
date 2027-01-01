@@ -68,15 +68,18 @@ const SKATER_COLUMNS: Record<View, Column[]> = {
     { header: "TOI/G", render: (s) => secondsToToi(s.avgToiSeconds) },
   ],
   Yahoo: [
+    { header: "PPG", render: (s) => fantasyPpg(calculateYahooSkaterFantasyScore(s), s.gamesPlayed) },
+    { header: "Pts", render: (s) => pts(calculateYahooSkaterFantasyScore(s)) },
     { header: "G", render: (s) => dash(s.goals) },
     { header: "A", render: (s) => dash(s.assists) },
     { header: "+/-", render: (s) => dash(s.plusMinus) },
     { header: "PPP", render: (s) => dash(s.ppPoints) },
     { header: "SOG", render: (s) => dash(s.shots) },
     { header: "HIT", render: (s) => dash(s.hits) },
-    { header: "Pts", render: (s) => pts(calculateYahooSkaterFantasyScore(s)) },
   ],
   ESPN: [
+    { header: "PPG", render: (s) => fantasyPpg(calculateSkaterFantasyScore(s), s.gamesPlayed) },
+    { header: "Pts", render: (s) => pts(calculateSkaterFantasyScore(s)) },
     { header: "G", render: (s) => dash(s.goals) },
     { header: "A", render: (s) => dash(s.assists) },
     { header: "PPP", render: (s) => dash(s.ppPoints) },
@@ -84,7 +87,6 @@ const SKATER_COLUMNS: Record<View, Column[]> = {
     { header: "SOG", render: (s) => dash(s.shots) },
     { header: "HIT", render: (s) => dash(s.hits) },
     { header: "BLK", render: (s) => dash(s.blockedShots) },
-    { header: "Pts", render: (s) => pts(calculateSkaterFantasyScore(s)) },
   ],
 };
 
@@ -101,19 +103,21 @@ const GOALIE_COLUMNS: Record<View, Column[]> = {
     { header: "SO", render: (s) => dash(s.shutouts) },
   ],
   Yahoo: [
+    { header: "PPG", render: (s) => fantasyPpg(calculateYahooGoalieFantasyScore(s), s.gamesPlayed) },
+    { header: "Pts", render: (s) => pts(calculateYahooGoalieFantasyScore(s)) },
     { header: "W", render: (s) => dash(s.wins) },
     { header: "GAA", render: (s) => avg(s.goalsAgainstAvg) },
     { header: "SV%", render: (s) => pct(s.savePct) },
     { header: "SO", render: (s) => dash(s.shutouts) },
-    { header: "Pts", render: (s) => pts(calculateYahooGoalieFantasyScore(s)) },
   ],
   ESPN: [
+    { header: "PPG", render: (s) => fantasyPpg(calculateGoalieFantasyScore(s), s.gamesPlayed) },
+    { header: "Pts", render: (s) => pts(calculateGoalieFantasyScore(s)) },
     { header: "W", render: (s) => dash(s.wins) },
     { header: "OTL", render: (s) => dash(s.otLosses) },
     { header: "SO", render: (s) => dash(s.shutouts) },
     { header: "SV", render: (s) => dash(s.saves) },
     { header: "GA", render: (s) => dash(s.goalsAgainst) },
-    { header: "Pts", render: (s) => pts(calculateGoalieFantasyScore(s)) },
   ],
 };
 

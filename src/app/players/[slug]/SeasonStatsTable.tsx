@@ -121,6 +121,8 @@ const GOALIE_COLUMNS: Record<View, Column[]> = {
   ],
 };
 
+const VISIBLE_SEASONS = 4;
+
 export function SeasonStatsTable({
   seasonStats,
   isGoalie,
@@ -129,7 +131,13 @@ export function SeasonStatsTable({
   isGoalie: boolean;
 }) {
   const [view, setView] = useState<View>("Standard");
+  const [expanded, setExpanded] = useState(false);
   const columns = (isGoalie ? GOALIE_COLUMNS : SKATER_COLUMNS)[view];
+
+  const seasons = [...new Set(seasonStats.map((s) => s.season))];
+  const visibleSeasons = new Set(seasons.slice(0, VISIBLE_SEASONS));
+  const rows = expanded ? seasonStats : seasonStats.filter((s) => visibleSeasons.has(s.season));
+  const hasMore = seasons.length > VISIBLE_SEASONS;
 
   return (
     <section>
@@ -164,7 +172,7 @@ export function SeasonStatsTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-800">
-            {seasonStats.map((s) => (
+            {rows.map((s) => (
               <tr key={s.id}>
                 <td className="whitespace-nowrap py-2 pr-4">{formatSeason(s.season)}</td>
                 <td className="whitespace-nowrap pr-4">{formatGameType(s.gameTypeId)}</td>
@@ -179,6 +187,14 @@ export function SeasonStatsTable({
           </tbody>
         </table>
       </div>
+      {hasMore && (
+        <button
+          onClick={() => setExpanded((e) => !e)}
+          className="mt-2 text-xs font-medium text-blue-400 hover:text-blue-300"
+        >
+          {expanded ? "Show fewer seasons" : `Show all ${seasons.length} seasons`}
+        </button>
+      )}
       {seasonStats.length === 0 && <p className="text-neutral-400">No season stats yet.</p>}
     </section>
   );

@@ -136,8 +136,10 @@ export function SeasonStatsTable({
 
   const seasons = [...new Set(seasonStats.map((s) => s.season))];
   const visibleSeasons = new Set(seasons.slice(0, VISIBLE_SEASONS));
-  const rows = expanded ? seasonStats : seasonStats.filter((s) => visibleSeasons.has(s.season));
-  const hasMore = seasons.length > VISIBLE_SEASONS;
+  const rows = expanded
+    ? seasonStats
+    : seasonStats.filter((s) => visibleSeasons.has(s.season) && s.gameTypeId !== 3);
+  const hasMore = seasonStats.length > rows.length;
 
   return (
     <section>
@@ -192,7 +194,7 @@ export function SeasonStatsTable({
           onClick={() => setExpanded((e) => !e)}
           className="mt-2 text-xs font-medium text-blue-400 hover:text-blue-300"
         >
-          {expanded ? "Show fewer seasons" : `Show all ${seasons.length} seasons`}
+          {expanded ? "Show fewer seasons" : "Show full history"}
         </button>
       )}
       {seasonStats.length === 0 && <p className="text-neutral-400">No season stats yet.</p>}

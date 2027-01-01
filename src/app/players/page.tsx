@@ -104,60 +104,62 @@ export default async function PlayersPage({
         </button>
       </form>
 
-      <table className="w-full text-left text-sm">
-        <thead className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-          <tr>
-            <th className="py-2">Name</th>
-            <th>Team</th>
-            <th>Pos</th>
-            <th>GP</th>
-            <th>G</th>
-            <th>A</th>
-            <th>Pts</th>
-            <th>Age</th>
-            <th>#</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-neutral-800">
-          {playersByPoints.map((p) => (
-            <tr key={p.id}>
-              <td className="py-2">
-                <Link href={`/players/${p.slug}`} className="hover:underline">
-                  {p.firstName} {p.lastName}
-                </Link>
-              </td>
-              <td>
-                {p.currentTeam ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    {p.currentTeam.logoUrl ? (
-                      <Image
-                        src={p.currentTeam.logoUrl}
-                        alt=""
-                        width={18}
-                        height={18}
-                        className="size-[18px] shrink-0"
-                        unoptimized
-                      />
-                    ) : (
-                      <span className="size-[18px] shrink-0 rounded-full bg-neutral-800" />
-                    )}
-                    {p.currentTeam.abbrev}
-                  </span>
-                ) : (
-                  "-"
-                )}
-              </td>
-              <td>{p.position ?? "-"}</td>
-              <td>{p.seasonGamesPlayed}</td>
-              <td>{p.seasonGoals}</td>
-              <td>{p.seasonAssists}</td>
-              <td>{p.seasonPoints}</td>
-              <td>{calculateAge(p.birthDate) ?? "-"}</td>
-              <td>{p.sweaterNumber ?? "-"}</td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            <tr>
+              <th className="py-2 pr-4">Name</th>
+              <th className="pr-4">Team</th>
+              <th className="pr-4">Pos</th>
+              <th className="pr-4">GP</th>
+              <th className="pr-4">G</th>
+              <th className="pr-4">A</th>
+              <th className="pr-4">Pts</th>
+              <th className="pr-4">Age</th>
+              <th>#</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-neutral-800">
+            {playersByPoints.map((p) => (
+              <tr key={p.id}>
+                <td className="whitespace-nowrap py-2 pr-4">
+                  <Link href={`/players/${p.slug}`} className="hover:underline">
+                    {p.firstName} {p.lastName}
+                  </Link>
+                </td>
+                <td className="whitespace-nowrap pr-4">
+                  {p.currentTeam ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      {p.currentTeam.logoUrl ? (
+                        <Image
+                          src={p.currentTeam.logoUrl}
+                          alt=""
+                          width={18}
+                          height={18}
+                          className="size-[18px] shrink-0"
+                          unoptimized
+                        />
+                      ) : (
+                        <span className="size-[18px] shrink-0 rounded-full bg-neutral-800" />
+                      )}
+                      {p.currentTeam.abbrev}
+                    </span>
+                  ) : (
+                    "-"
+                  )}
+                </td>
+                <td className="pr-4">{p.position ?? "-"}</td>
+                <td className="pr-4">{p.seasonGamesPlayed}</td>
+                <td className="pr-4">{p.seasonGoals}</td>
+                <td className="pr-4">{p.seasonAssists}</td>
+                <td className="pr-4">{p.seasonPoints}</td>
+                <td className="pr-4">{calculateAge(p.birthDate) ?? "-"}</td>
+                <td>{p.sweaterNumber ?? "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {playersByPoints.length === 0 && (
         <p className="text-neutral-400">No players match those filters yet.</p>
       )}

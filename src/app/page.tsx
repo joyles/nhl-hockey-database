@@ -91,41 +91,43 @@ export default async function Home() {
             </span>
             <h2 className="text-xl font-semibold">Top 10 performing players</h2>
           </div>
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-              <tr>
-                <th className="py-2">#</th>
-                <th>Name</th>
-                <th>Team</th>
-                <th>Pos</th>
-                <th>GP</th>
-                <th>Pts</th>
-                <th>Fantasy score</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-800">
-              {topPerformers.map((p, i) => (
-                <tr key={p.id}>
-                  <td className="py-2 text-neutral-500">{i + 1}</td>
-                  <td>
-                    <Link href={`/players/${p.slug}`} className="hover:underline">
-                      {p.firstName} {p.lastName}
-                    </Link>
-                  </td>
-                  <td>
-                    <span className="inline-flex items-center gap-1.5">
-                      <TeamBadge team={p.team} />
-                      {p.team?.abbrev ?? "-"}
-                    </span>
-                  </td>
-                  <td>{p.position ?? "-"}</td>
-                  <td>{p.gamesPlayed}</td>
-                  <td>{p.points}</td>
-                  <td>{p.score.toFixed(1)}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                <tr>
+                  <th className="py-2 pr-4">#</th>
+                  <th className="pr-4">Name</th>
+                  <th className="pr-4">Team</th>
+                  <th className="pr-4">Pos</th>
+                  <th className="pr-4">GP</th>
+                  <th className="pr-4">Pts</th>
+                  <th>Fantasy score</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-neutral-800">
+                {topPerformers.map((p, i) => (
+                  <tr key={p.id}>
+                    <td className="py-2 pr-4 text-neutral-500">{i + 1}</td>
+                    <td className="whitespace-nowrap pr-4">
+                      <Link href={`/players/${p.slug}`} className="hover:underline">
+                        {p.firstName} {p.lastName}
+                      </Link>
+                    </td>
+                    <td className="whitespace-nowrap pr-4">
+                      <span className="inline-flex items-center gap-1.5">
+                        <TeamBadge team={p.team} />
+                        {p.team?.abbrev ?? "-"}
+                      </span>
+                    </td>
+                    <td className="pr-4">{p.position ?? "-"}</td>
+                    <td className="pr-4">{p.gamesPlayed}</td>
+                    <td className="pr-4">{p.points}</td>
+                    <td>{p.score.toFixed(1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 

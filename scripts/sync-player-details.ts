@@ -5,7 +5,9 @@ import { getPlayerLanding, toiToSeconds } from "@/lib/nhl";
 
 async function main() {
   await runJob("sync-player-details", async () => {
-    const players = await prisma.player.findMany({ select: { id: true, nhlPlayerId: true } });
+    const players = await prisma.player.findMany({
+      select: { id: true, nhlPlayerId: true, currentTeamId: true },
+    });
     const teams = await prisma.team.findMany();
     const teamIdByAbbrev = new Map(teams.map((t) => [t.abbrev, t.id]));
     const teamIdByName = new Map(teams.map((t) => [t.name.toLowerCase(), t.id]));
@@ -50,6 +52,21 @@ async function main() {
           await prisma.team.updateMany({
             where: { abbrev: landing.currentTeamAbbrev, nhlTeamId: null },
             data: { nhlTeamId: landing.currentTeamId },
+          });
+        }
+
+        // sync-rosters polls every 30 minutes and is the usual place a trade
+        // gets logged, but a player who drops off every team's active roster
+        // for a stretch (paperwork, IR, taxi squad) is invisible to it. This
+        // nightly full-detail sync reaches everyone by player id regardless,
+        // so it's the backstop: catch any team change it still finds.
+        if (currentTeamId && player.currentTeamId && player.currentTeamId !== currentTeamId) {
+          await prisma.transaction.create({
+            data: {
+              playerId: player.id,
+              fromTeamId: player.currentTeamId,
+              toTeamId: currentTeamId,
+            },
           });
         }
 

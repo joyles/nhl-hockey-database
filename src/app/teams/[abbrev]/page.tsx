@@ -95,7 +95,7 @@ export default async function TeamPage({
           <h2 className="text-lg font-semibold">Lines (as of {latestLines!.scrapedAt.toLocaleString()})</h2>
 
           {FORWARD_LINES.some((unit) => byUnit.has(unit)) && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {FORWARD_LINES.filter((unit) => byUnit.has(unit)).map((unit) => (
                 <UnitCard key={unit} unit={unit} players={byUnit.get(unit)!} accent={accent} />
               ))}
@@ -166,12 +166,16 @@ function UnitCard({
 }) {
   return (
     <div
-      className="rounded border border-neutral-800 border-t-2 bg-neutral-900 p-3"
+      className="rounded border border-neutral-800 border-t-2 bg-neutral-900 p-2 sm:p-3"
       style={accent ? { borderTopColor: accent } : undefined}
     >
-      <div className="mb-1 text-xs font-semibold text-neutral-500">{unit}</div>
+      <div className="mb-1 text-[10px] font-semibold text-neutral-500 sm:text-xs">{unit}</div>
       {players.map((la) => (
-        <Link key={la.id} href={`/players/${la.player.slug}`} className="block text-sm hover:underline">
+        <Link
+          key={la.id}
+          href={`/players/${la.player.slug}`}
+          className="block text-xs leading-tight hover:underline sm:text-sm"
+        >
           {la.player.firstName} {la.player.lastName}
         </Link>
       ))}
